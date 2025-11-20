@@ -12,7 +12,7 @@ import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { useRouter } from "next/navigation";
 
 
-function ChecklistPageContent({ params }: { params: { id: string } }) { // params.id is aulaId
+function ChecklistPageContent({ aulaId }: { aulaId: string }) {
     const { firestore } = useFirebase();
     const { user } = useUser();
     const { toast } = useToast();
@@ -25,14 +25,14 @@ function ChecklistPageContent({ params }: { params: { id: string } }) { // param
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
-        if (!firestore || !params.id) return;
+        if (!firestore || !aulaId) return;
 
         const fetchChecklistData = async () => {
             setIsLoading(true);
             setError(null);
             try {
                 // 1. Fetch Aula
-                const aulaRef = doc(firestore, 'aulas', params.id);
+                const aulaRef = doc(firestore, 'aulas', aulaId);
                 const aulaSnap = await getDoc(aulaRef);
 
                 if (!aulaSnap.exists()) {
@@ -42,7 +42,7 @@ function ChecklistPageContent({ params }: { params: { id: string } }) { // param
                 setAula(aulaData);
                 
                 // 2. Find the assignment for this classroom (aula)
-                const q = query(collection(firestore, "asignaciones_formulario_aula"), where("aulaId", "==", params.id));
+                const q = query(collection(firestore, "asignaciones_formulario_aula"), where("aulaId", "==", aulaId));
                 const querySnapshot = await getDocs(q);
                 
                 if (querySnapshot.empty) {
@@ -81,7 +81,7 @@ function ChecklistPageContent({ params }: { params: { id: string } }) { // param
 
         fetchChecklistData();
 
-    }, [firestore, params.id, toast]);
+    }, [firestore, aulaId, toast]);
     
     const handleFormSubmit = async (data: any) => {
         if (!firestore || !user || !aula || !formulario || !asignacion) {
@@ -161,6 +161,6 @@ function ChecklistPageContent({ params }: { params: { id: string } }) { // param
 
 export default function ChecklistPage({ params }: { params: { id: string } }) {
     return (
-        <ChecklistPageContent params={params} />
+        <ChecklistPageContent aulaId={params.id} />
     )
 }
