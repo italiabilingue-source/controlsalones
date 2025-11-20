@@ -22,6 +22,7 @@ import { addDocumentNonBlocking, setDocumentNonBlocking } from "@/firebase/non-b
 import { collection, doc } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { useEffect } from "react";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 const formTemplateSchema = z.object({
   nombre: z.string().min(3, "El nombre debe tener al menos 3 caracteres."),
@@ -105,65 +106,69 @@ export default function FormTemplateEditor({ formTemplate, onSave, onCancel }: F
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 py-4">
-        <FormField
-          control={form.control}
-          name="nombre"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Nombre del Formulario</FormLabel>
-              <FormControl>
-                <Input placeholder="Ej: Revisión de Aulas Comunes" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+      <form onSubmit={form.handleSubmit(onSubmit)} className="h-full flex flex-col">
+        <ScrollArea className="flex-1 pr-6">
+            <div className="space-y-6 py-4">
+                <FormField
+                control={form.control}
+                name="nombre"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Nombre del Formulario</FormLabel>
+                    <FormControl>
+                        <Input placeholder="Ej: Revisión de Aulas Comunes" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                    </FormItem>
+                )}
+                />
 
-        <Card>
-            <CardHeader>
-                <CardTitle className="text-lg">Ítems a Revisar</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                 {fields.map((field, index) => (
-                    <div key={field.id} className="flex items-center gap-2">
-                        <FormField
-                        control={form.control}
-                        name={`items.${index}.nombre`}
-                        render={({ field }) => (
-                            <FormItem className="flex-1">
-                                <FormControl>
-                                    <Input placeholder={`Ítem #${index + 1}`} {...field} />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                        />
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-lg">Ítems a Revisar</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        {fields.map((field, index) => (
+                            <div key={field.id} className="flex items-center gap-2">
+                                <FormField
+                                control={form.control}
+                                name={`items.${index}.nombre`}
+                                render={({ field }) => (
+                                    <FormItem className="flex-1">
+                                        <FormControl>
+                                            <Input placeholder={`Ítem #${index + 1}`} {...field} />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                                />
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    className={cn("text-destructive hover:text-destructive", fields.length <= 1 && "invisible")}
+                                    onClick={() => remove(index)}
+                                >
+                                    <Trash2 className="h-4 w-4" />
+                                </Button>
+                            </div>
+                        ))}
                         <Button
                             type="button"
-                            variant="ghost"
-                            size="icon"
-                            className={cn("text-destructive hover:text-destructive", fields.length <= 1 && "invisible")}
-                            onClick={() => remove(index)}
+                            variant="outline"
+                            size="sm"
+                            className="mt-2"
+                            onClick={() => append({ nombre: "" })}
                         >
-                            <Trash2 className="h-4 w-4" />
+                            <PlusCircle className="mr-2 h-4 w-4" />
+                            Añadir Ítem
                         </Button>
-                    </div>
-                ))}
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="mt-2"
-                    onClick={() => append({ nombre: "" })}
-                >
-                    <PlusCircle className="mr-2 h-4 w-4" />
-                    Añadir Ítem
-                </Button>
-            </CardContent>
-        </Card>
-
-        <div className="flex justify-end gap-4 pt-4">
+                    </CardContent>
+                </Card>
+            </div>
+        </ScrollArea>
+        
+        <div className="flex justify-end gap-4 pt-4 border-t">
             <Button type="button" variant="ghost" onClick={onCancel}>Cancelar</Button>
             <Button type="submit">Guardar Formulario</Button>
         </div>
