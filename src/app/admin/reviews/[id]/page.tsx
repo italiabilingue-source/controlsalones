@@ -45,10 +45,13 @@ function ReviewDetailPageContent({ reviewId }: { reviewId: string }) {
     );
     const { data: repairReports, isLoading: isLoadingReports } = useCollection<ReporteReparacion>(repairReportsQuery);
 
-    const repairStatusMap = repairReports?.reduce((acc, report) => {
-        acc[report.itemFormularioId] = report.estado;
-        return acc;
-    }, {} as Record<string, 'No resuelto' | 'Reparado'>);
+    const repairStatusMap = useMemo(() => {
+        if (!repairReports) return {};
+        return repairReports.reduce((acc, report) => {
+            acc[report.itemFormularioId] = report.estado;
+            return acc;
+        }, {} as Record<string, 'No resuelto' | 'Reparado'>);
+    }, [repairReports]);
     
 
     const isLoading = isLoadingReview || isLoadingReports;
@@ -122,7 +125,7 @@ function ReviewDetailPageContent({ reviewId }: { reviewId: string }) {
                 <CardContent>
                     <div className="space-y-4">
                         {review.items.map(item => {
-                             const statusInfo = getStatusInfo(item.estado, repairStatusMap?.[item.itemId]);
+                             const statusInfo = getStatusInfo(item.estado, repairStatusMap[item.itemId]);
                              return (
                                 <div key={item.itemId} className="border-b pb-4 last:border-b-0 last:pb-0">
                                     <div className="flex justify-between items-start">
