@@ -5,7 +5,7 @@ import ChecklistForm from "@/components/checklist/checklist-form";
 import { useFirebase, useUser } from "@/firebase";
 import { doc, getDoc, collection, query, where, getDocs, addDoc } from "firebase/firestore";
 import { useEffect, useState } from "react";
-import type { Aula, Formulario, AsignacionFormularioAula, RevisionAula } from "@/lib/definitions";
+import type { Aula, Formulario, AsignacionFormularioAula, RevisionAula, ItemFormulario, ItemRevision } from "@/lib/definitions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter, useParams } from "next/navigation";
@@ -64,9 +64,9 @@ function ChecklistPageContent({ aulaId }: { aulaId: string }) {
                 
                 const itemsCollectionRef = collection(firestore, 'formularios', asignacionData.formularioId, 'items_formulario');
                 const itemsSnapshot = await getDocs(itemsCollectionRef);
-                const itemsData = itemsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                const itemsData = itemsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ItemFormulario));
 
-                setFormulario({ id: formularioSnap.id, ...formularioSnap.data(), items: itemsData } as Formulario);
+                setFormulario({ id: formularioSnap.id, nombre: formularioSnap.data().nombre, items: itemsData });
 
 
             } catch (err: any) {
@@ -96,7 +96,11 @@ function ChecklistPageContent({ aulaId }: { aulaId: string }) {
             asignacionFormularioAulaId: asignacion.id,
             usuarioId: user.uid,
             fechaHora: new Date().toISOString(),
-            items: data.items,
+            items: data.items.map((item: any): ItemRevision => ({
+                itemId: item.itemId,
+                estado: item.estado,
+                observaciones: item.observaciones || "",
+            })),
             comentarios: data.comentariosGenerales,
         };
 
