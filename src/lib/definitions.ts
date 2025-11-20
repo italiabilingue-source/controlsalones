@@ -26,7 +26,6 @@ export type Formulario = {
 export type Aula = {
   id: string;
   nombre: string;
-  descripcion?: string;
   formularioId?: string | null; // ID of the assigned Formulario
 };
 

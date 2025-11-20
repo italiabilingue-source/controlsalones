@@ -13,10 +13,6 @@
         "nombre": {
           "type": "string",
           "description": "Name of the form."
-        },
-        "descripcion": {
-          "type": "string",
-          "description": "Description of the form's purpose."
         }
       },
       "required": [
@@ -70,10 +66,6 @@
         "nombre": {
           "type": "string",
           "description": "Name or number of the classroom."
-        },
-        "descripcion": {
-          "type": "string",
-          "description": "Description of the classroom."
         }
       },
       "required": [

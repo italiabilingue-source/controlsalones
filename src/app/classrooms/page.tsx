@@ -36,14 +36,13 @@ function ClassroomDialog({
   const firestore = useFirestore();
   const { toast } = useToast();
   const [name, setName] = useState(classroom?.nombre || "");
-  const [description, setDescription] = useState(classroom?.descripcion || "");
 
   const handleSubmit = async () => {
     if (!firestore || !name) {
       toast({ variant: "destructive", title: "El nombre es requerido." });
       return;
     }
-    const data = { nombre: name, descripcion: description };
+    const data = { nombre: name };
     
     if (classroom?.id) {
       // Update
@@ -63,17 +62,13 @@ function ClassroomDialog({
         <DialogHeader>
           <DialogTitle>{classroom?.id ? "Editar Aula" : "Nueva Aula"}</DialogTitle>
           <DialogDescription>
-            {classroom?.id ? "Edita los detalles de esta aula." : "Crea una nueva aula para registrar revisiones."}
+            {classroom?.id ? "Edita el nombre de esta aula." : "Crea una nueva aula para registrar revisiones."}
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 py-4">
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="name" className="text-right">Nombre</Label>
             <Input id="name" value={name} onChange={(e) => setName(e.target.value)} className="col-span-3" />
-          </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="description" className="text-right">Descripción</Label>
-            <Input id="description" value={description} onChange={(e) => setDescription(e.target.value)} className="col-span-3" />
           </div>
         </div>
         <DialogFooter>
@@ -178,7 +173,6 @@ function ClassroomsPageContent() {
                                                 <Building className="h-4 w-4 text-muted-foreground" />
                                                 <div>
                                                   <p>{classroom.nombre}</p>
-                                                  {classroom.descripcion && <p className="text-xs text-muted-foreground">{classroom.descripcion}</p>}
                                                 </div>
                                             </div>
                                         </TableCell>
