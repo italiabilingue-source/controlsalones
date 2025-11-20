@@ -168,21 +168,23 @@ function ClassroomsPageContent() {
     const handleDelete = async (classroomId: string) => {
         if (!firestore) return;
         if (confirm("¿Estás seguro de que quieres eliminar esta aula? Esto también eliminará las asignaciones asociadas.")) {
+            
+            deleteDocumentNonBlocking(doc(firestore, "aulas", classroomId));
+            
+            // Also delete assignments in a non-blocking way, but we need to fetch them first.
+            const asignacionRef = collection(firestore, "asignaciones_formulario_aula");
+            const q = query(asignacionRef, where("aulaId", "==", classroomId));
+            
             try {
-                await deleteDoc(doc(firestore, "aulas", classroomId));
-                 // Also delete assignments
-                const asignacionRef = collection(firestore, "asignaciones_formulario_aula");
-                const q = query(asignacionRef, where("aulaId", "==", classroomId));
                 const querySnapshot = await getDocs(q);
                 const batch = writeBatch(firestore);
                 querySnapshot.forEach(doc => {
                     batch.delete(doc.ref);
                 });
                 await batch.commit();
-
                 toast({ title: "Aula eliminada" });
             } catch (e) {
-                toast({ variant: 'destructive', title: 'Error al eliminar el aula.'})
+                toast({ variant: 'destructive', title: 'Error al eliminar las asignaciones del aula.'})
             }
         }
     };
@@ -290,3 +292,5 @@ export default function ClassroomsPage() {
         <ClassroomsPageContent />
     )
 }
+
+    
