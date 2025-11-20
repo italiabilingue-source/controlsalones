@@ -3,9 +3,9 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import ChecklistForm from "@/components/checklist/checklist-form";
 import { useFirebase } from "@/firebase";
-import { doc, getDoc, collection, query, where, getDocs, addDoc } from "firebase/firestore";
+import { doc, getDoc, collection, query, where, getDocs, addDoc, writeBatch } from "firebase/firestore";
 import { useEffect, useState } from "react";
-import type { Aula, Formulario, AsignacionFormularioAula, RevisionAula, ItemRevision, ItemFormulario } from "@/lib/definitions";
+import type { Aula, Formulario, AsignacionFormularioAula, RevisionAula, ItemRevision, ReporteReparacion } from "@/lib/definitions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter, useParams } from "next/navigation";
@@ -90,30 +90,58 @@ function ChecklistPageContent({ aulaId }: { aulaId: string }) {
             toast({ variant: "destructive", title: "Error", description: "No se pudo enviar el formulario. Faltan datos esenciales." });
             return;
         }
-
-        const revisionData: Omit<RevisionAula, 'id'> = {
-            asignacionFormularioAulaId: asignacion.id,
-            nombreOrdenanza: data.nombreOrdenanza,
-            fechaHora: new Date().toISOString(),
-            items: data.items.map((item: any): ItemRevision => ({
-                itemId: item.itemId,
-                estado: item.estado,
-                observaciones: item.observaciones || "",
-            })),
-            comentarios: data.comentariosGenerales,
-        };
-
+    
         try {
+            const batch = writeBatch(firestore);
+    
+            // 1. Create the main Revision document
             const revisionesCollectionRef = collection(firestore, 'asignaciones_formulario_aula', asignacion.id, 'revisiones_aula');
-            await addDoc(revisionesCollectionRef, revisionData);
-
+            const newRevisionRef = doc(revisionesCollectionRef);
+    
+            const revisionData: Omit<RevisionAula, 'id'> = {
+                asignacionFormularioAulaId: asignacion.id,
+                nombreOrdenanza: data.nombreOrdenanza,
+                fechaHora: new Date().toISOString(),
+                items: data.items.map((item: any): ItemRevision => ({
+                    itemId: item.itemId,
+                    estado: item.estado,
+                    observaciones: item.observaciones || "",
+                })),
+                comentarios: data.comentariosGenerales,
+            };
+            batch.set(newRevisionRef, revisionData);
+    
+            // 2. Create repair reports for items marked as "Revisar urgente"
+            const reportesCollectionRef = collection(firestore, 'reportes_reparacion');
+            const urgentItems = data.items.filter((item: any) => item.estado === 'Revisar urgente');
+    
+            for (const item of urgentItems) {
+                const itemDetails = formulario.items.find(i => i.id === item.itemId);
+                if (itemDetails) {
+                    const newReportRef = doc(reportesCollectionRef);
+                    const reportData: Omit<ReporteReparacion, 'id'> = {
+                        revisionAulaId: newRevisionRef.id,
+                        fechaGeneracion: new Date().toISOString(),
+                        itemFormularioId: item.itemId,
+                        itemNombre: itemDetails.nombre,
+                        aulaId: aula.id,
+                        aulaNombre: aula.nombre,
+                        observaciones: item.observaciones || "",
+                        estado: 'No resuelto',
+                    };
+                    batch.set(newReportRef, reportData);
+                }
+            }
+    
+            await batch.commit();
+    
             toast({
                 title: "Revisión Guardada",
                 description: `El formulario para el aula ${aula.nombre} ha sido guardado exitosamente.`,
             });
-
+    
             router.push('/ordenanza');
-
+    
         } catch (error) {
              console.error("Submit Error:", error);
              toast({

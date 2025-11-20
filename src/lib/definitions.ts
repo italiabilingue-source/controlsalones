@@ -59,8 +59,12 @@ export type RevisionAula = {
 export type ReporteReparacion = {
   id: string;
   revisionAulaId: string;
-  fechaGeneracion: string; // Consider using Firestore Timestamp for dates
+  fechaGeneracion: string;
   itemFormularioId: string;
+  itemNombre: string;
+  aulaId: string;
+  aulaNombre: string;
+  observaciones: string;
   estado: 'No resuelto' | 'Reparado';
 };
 

@@ -37,20 +37,12 @@
         "nombre": {
           "type": "string",
           "description": "Name of the item (e.g., 'Lights', 'Windows')."
-        },
-        "opcionesEstado": {
-          "type": "array",
-          "description": "Possible status options for the item (e.g., 'Funciona', 'No Funciona').",
-          "items": {
-            "type": "string"
-          }
         }
       },
       "required": [
         "id",
         "formularioId",
-        "nombre",
-        "opcionesEstado"
+        "nombre"
       ]
     },
     "Aula": {
@@ -117,9 +109,9 @@
           "description": "Date and time when the form was submitted.",
           "format": "date-time"
         },
-        "usuarioId": {
+        "nombreOrdenanza": {
           "type": "string",
-          "description": "Reference to the user who submitted the form."
+          "description": "Name of the janitor who submitted the form."
         },
         "comentarios": {
           "type": "string",
@@ -130,7 +122,7 @@
         "id",
         "asignacionFormularioAulaId",
         "fechaHora",
-        "usuarioId"
+        "nombreOrdenanza"
       ]
     },
     "ReporteReparacion": {
@@ -145,7 +137,7 @@
         },
         "revisionAulaId": {
           "type": "string",
-          "description": "Reference to RevisionAula. (Relationship: RevisionAula 1:N ReporteReparacion)"
+          "description": "Reference to the RevisionAula where the issue was reported."
         },
         "fechaGeneracion": {
           "type": "string",
@@ -154,56 +146,39 @@
         },
         "itemFormularioId": {
           "type": "string",
-          "description": "Reference to ItemFormulario. (Relationship: ItemFormulario 1:N ReporteReparacion)"
+          "description": "Reference to the specific ItemFormulario that needs repair."
+        },
+        "itemNombre": {
+          "type": "string",
+          "description": "Denormalized name of the item for easy display."
+        },
+        "aulaId": {
+          "type": "string",
+          "description": "Denormalized ID of the classroom for easy querying."
+        },
+        "aulaNombre": {
+          "type": "string",
+          "description": "Denormalized name of the classroom for easy display."
+        },
+        "observaciones": {
+            "type": "string",
+            "description": "Janitor's observations about the item."
         },
         "estado": {
           "type": "string",
-          "description": "Current state of repair:  'No resuelto' or 'Reparado'"
+          "description": "Current state of repair: 'No resuelto' or 'Reparado'",
+          "enum": ["No resuelto", "Reparado"]
         }
       },
       "required": [
         "id",
         "revisionAulaId",
-        "fechaGeneracion"
-      ]
-    },
-    "IntervencionTecnico": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "IntervencionTecnico",
-      "type": "object",
-      "description": "Represents a technician's intervention on a repair report.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the IntervencionTecnico entity."
-        },
-        "reporteReparacionId": {
-          "type": "string",
-          "description": "Reference to ReporteReparacion. (Relationship: ReporteReparacion 1:N IntervencionTecnico)"
-        },
-        "fechaReparacion": {
-          "type": "string",
-          "description": "Date when the repair was performed.",
-          "format": "date-time"
-        },
-        "tecnicoId": {
-          "type": "string",
-          "description": "Reference to the technician who performed the repair."
-        },
-        "observacionesTecnicas": {
-          "type": "string",
-          "description": "Technician's notes on the repair."
-        },
-        "estado": {
-          "type": "string",
-          "description": "State of the item after intervention: 'Reparado', 'No Resuelto'."
-        }
-      },
-      "required": [
-        "id",
-        "reporteReparacionId",
-        "fechaReparacion",
-        "tecnicoId"
+        "fechaGeneracion",
+        "itemFormularioId",
+        "itemNombre",
+        "aulaId",
+        "aulaNombre",
+        "estado"
       ]
     }
   },
@@ -290,7 +265,7 @@
           "schema": {
             "$ref": "#/backend/entities/RevisionAula"
           },
-          "description": "Represents a form submission for a classroom. Subcollection of AsignacionFormularioAula. Includes denormalized 'asignacionFormularioAulaId' for authorization independence.",
+          "description": "Represents a form submission for a classroom. Subcollection of AsignacionFormularioAula.",
           "params": [
             {
               "name": "asignacionFormularioAulaId",
@@ -303,48 +278,23 @@
           ]
         }
       },
-      {
-        "path": "/asignaciones_formulario_aula/{asignacionFormularioAulaId}/revisiones_aula/{revisionAulaId}/reportes_reparacion/{reporteReparacionId}",
+       {
+        "path": "/reportes_reparacion/{reporteReparacionId}",
         "definition": {
           "entityName": "ReporteReparacion",
           "schema": {
             "$ref": "#/backend/entities/ReporteReparacion"
           },
-          "description": "Represents a repair report. Subcollection of RevisionAula.",
-          "params": [
-            {
-              "name": "revisionAulaId",
-              "description": "Unique identifier for the parent RevisionAula."
-            },
-            {
-              "name": "reporteReparacionId",
-              "description": "Unique identifier for the report."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/reportes_reparacion/{reporteReparacionId}/intervenciones_tecnico/{intervencionTecnicoId}",
-        "definition": {
-          "entityName": "IntervencionTecnico",
-          "schema": {
-            "$ref": "#/backend/entities/IntervencionTecnico"
-          },
-          "description": "Represents a technician's intervention on a repair report. Subcollection of ReporteReparacion.",
+          "description": "A root collection for all repair reports for easier querying and management.",
           "params": [
             {
               "name": "reporteReparacionId",
-              "description": "Unique identifier for the parent ReporteReparacion."
-            },
-            {
-              "name": "intervencionTecnicoId",
-              "description": "Unique identifier for the intervention."
+              "description": "Unique identifier for the repair report."
             }
           ]
         }
       }
     ],
-    "reasoning": "The Firestore data structure is designed to support the \"Control de Salones\" application, focusing on configurable forms, classroom assignments, revision submissions, repair reports, and technician interventions. The design prioritizes authorization independence, clarity, and scalability.  Authorization independence is achieved through denormalization.  For instance, access to `RevisionAula` documents is based on the `AsignacionFormularioAula` document. The `AsignacionFormularioAula` includes `aulaId` and `formularioId`.  Security rules can thus validate the user's permission to access or modify `RevisionAula` documents based on their role and relationship to the associated Aula and Formulario. The structure also facilitates Query Assurance Patterns (QAPs) by segregating data based on ownership and roles.  For example, administrative roles might have access to all `ReporteReparacion` documents, while technicians might only see reports assigned to them or within specific classrooms. The use of dedicated collections for different entities and the inclusion of relevant identifiers at each level of the hierarchy ensures efficient and secure data retrieval.\n\n**Authorization Independence:**  The design avoids `get()` calls in security rules by including necessary authorization information (like `aulaId`, `formularioId`, and `usuarioId`) directly within the documents or in parent documents. This enables atomic operations and simplifies security rule logic.\n\n**QAPs Support:**\n*   **List Operations:** The path-based structure enables secure and efficient listing of entities. For example, listing all `RevisionAula` documents for a specific `AsignacionFormularioAula` is straightforward using the `/asignaciones_formulario_aula/{asignacionFormularioAulaId}/revisiones_aula/{revisionAulaId}` path.\n*   **Role-Based Access:** Global roles (though not explicitly defined in the data entities, the system implies them) can be checked using existence checks on dedicated collections (e.g., `/roles_admin/{uid}`). However, this design does not explicitly include this aspect in the database structure, focusing instead on the provided data entities.\n\n**Structural Segregation:**  Each entity has its own top-level collection, ensuring that documents with different security requirements are not mixed. This simplifies security rules and makes the application more secure and maintainable."
+    "reasoning": "The Firestore data structure is designed to support the \"Control de Salones\" application. Key decisions include using root collections for core entities like 'aulas', 'formularios', and 'asignaciones_formulario_aula' for clarity and query simplicity. A significant change is the introduction of a root-level 'reportes_reparacion' collection. This denormalizes report data (like classroom and item names) to avoid complex, multi-level queries and facilitate a dedicated reports screen with filtering. This design prioritizes efficient data retrieval for the main application views (janitor, technician, admin) and ensures that security rules can be applied more directly."
   }
 }
-    
