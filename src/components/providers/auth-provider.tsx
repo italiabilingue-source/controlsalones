@@ -22,7 +22,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [role, setRole] = useState<Role>('admin');
   
   useEffect(() => {
-    if (!firebaseUser && !isUserLoading && auth) {
+    // Ensure auth is initialized and no user is logged in
+    if (auth && !firebaseUser && !isUserLoading) {
       initiateAnonymousSignIn(auth);
     }
   }, [firebaseUser, isUserLoading, auth]);
