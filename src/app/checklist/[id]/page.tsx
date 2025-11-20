@@ -5,7 +5,7 @@ import ChecklistForm from "@/components/checklist/checklist-form";
 import { useFirebase } from "@/firebase";
 import { doc, getDoc, collection, query, where, getDocs, addDoc } from "firebase/firestore";
 import { useEffect, useState } from "react";
-import type { Aula, Formulario, AsignacionFormularioAula, RevisionAula, ItemFormulario, ItemRevision } from "@/lib/definitions";
+import type { Aula, Formulario, AsignacionFormularioAula, RevisionAula, ItemRevision, ItemFormulario } from "@/lib/definitions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter, useParams } from "next/navigation";
@@ -93,7 +93,7 @@ function ChecklistPageContent({ aulaId }: { aulaId: string }) {
 
         const revisionData: Omit<RevisionAula, 'id'> = {
             asignacionFormularioAulaId: asignacion.id,
-            usuarioId: 'anonymous', // User system removed
+            nombreOrdenanza: data.nombreOrdenanza,
             fechaHora: new Date().toISOString(),
             items: data.items.map((item: any): ItemRevision => ({
                 itemId: item.itemId,

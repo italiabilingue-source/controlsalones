@@ -21,11 +21,13 @@ import {
 } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 import type { Aula, Formulario } from "@/lib/definitions";
 
 const formSchema = z.object({
+  nombreOrdenanza: z.string().min(3, "El nombre es requerido."),
   items: z.array(
     z.object({
       itemId: z.string(),
@@ -55,6 +57,7 @@ export default function ChecklistForm({ aula, formulario, onSubmit }: ChecklistF
   const form = useForm<ChecklistFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
+      nombreOrdenanza: "",
       items: formulario.items.map((item) => ({
         itemId: item.id,
         estado: "OK",
@@ -74,6 +77,21 @@ export default function ChecklistForm({ aula, formulario, onSubmit }: ChecklistF
               Completando el formulario "{formulario.nombre}".
             </CardDescription>
           </CardHeader>
+          <CardContent>
+            <FormField
+              control={form.control}
+              name="nombreOrdenanza"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Nombre del Ordenanza</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Escriba su nombre completo" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </CardContent>
         </Card>
 
         {formulario.items.map((item, index) => (
