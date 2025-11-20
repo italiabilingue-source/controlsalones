@@ -3,9 +3,9 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import ChecklistForm from "@/components/checklist/checklist-form";
 import { useFirebase } from "@/firebase";
-import { doc, getDoc, collection, query, where, getDocs, addDoc, writeBatch } from "firebase/firestore";
+import { doc, getDoc, collection, query, where, getDocs, writeBatch } from "firebase/firestore";
 import { useEffect, useState } from "react";
-import type { Aula, Formulario, AsignacionFormularioAula, RevisionAula, ItemRevision, ReporteReparacion } from "@/lib/definitions";
+import type { Aula, Formulario, AsignacionFormularioAula, RevisionAula, ItemRevision, ReporteReparacion, ItemFormulario } from "@/lib/definitions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter, useParams } from "next/navigation";
@@ -95,19 +95,28 @@ function ChecklistPageContent({ aulaId }: { aulaId: string }) {
             const batch = writeBatch(firestore);
     
             // 1. Create the main Revision document
-            const revisionesCollectionRef = collection(firestore, 'asignaciones_formulario_aula', asignacion.id, 'revisiones_aula');
+            // Change: Store revisions in a root collection for easier querying
+            const revisionesCollectionRef = collection(firestore, 'revisiones_aula');
             const newRevisionRef = doc(revisionesCollectionRef);
     
             const revisionData: Omit<RevisionAula, 'id'> = {
                 asignacionFormularioAulaId: asignacion.id,
+                aulaId: aula.id,
+                aulaNombre: aula.nombre,
+                formularioId: formulario.id,
+                formularioNombre: formulario.nombre,
                 nombreOrdenanza: data.nombreOrdenanza,
                 fechaHora: new Date().toISOString(),
-                items: data.items.map((item: any): ItemRevision => ({
-                    itemId: item.itemId,
-                    estado: item.estado,
-                    observaciones: item.observaciones || "",
-                })),
-                comentarios: data.comentariosGenerales,
+                items: data.items.map((item: any): ItemRevision => {
+                    const itemDetails = formulario.items.find(i => i.id === item.itemId);
+                    return {
+                        itemId: item.itemId,
+                        itemNombre: itemDetails?.nombre || 'Nombre no encontrado',
+                        estado: item.estado,
+                        observaciones: item.observaciones || "",
+                    }
+                }),
+                comentariosGenerales: data.comentariosGenerales,
             };
             batch.set(newRevisionRef, revisionData);
     

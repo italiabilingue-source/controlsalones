@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { FileText, School, Wrench, ArrowRight } from 'lucide-react';
+import { FileText, School, Wrench, ArrowRight, History } from 'lucide-react';
 import { useCollection, useMemoFirebase } from '@/firebase';
 import { useFirestore } from '@/firebase/provider';
 import { collection, query, where } from 'firebase/firestore';
@@ -19,8 +19,6 @@ export default function AdminDashboard() {
   
   const reportesQuery = useMemoFirebase(() => {
     if (!firestore) return null;
-    // This query is complex and would require composite indexes in production
-    // For this demo, we can assume a simpler query might be used, or indexes are pre-configured.
     return query(
       collection(firestore, 'reportes_reparacion'), 
       where('estado', '==', 'No resuelto')
@@ -75,9 +73,9 @@ export default function AdminDashboard() {
           <CardTitle className="font-headline">Accesos Rápidos</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Link href="/reports" passHref>
+          <Link href="/admin/reviews" passHref>
             <Button variant="outline" className="w-full justify-between h-12 text-base">
-              Ver Reportes <ArrowRight className="h-4 w-4" />
+              Historial de Revisiones <History className="h-4 w-4" />
             </Button>
           </Link>
           <Link href="/classrooms" passHref>

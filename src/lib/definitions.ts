@@ -42,6 +42,7 @@ export type RepairItemStatus = 'Pendiente' | 'Reparado' | 'No Resuelto';
 // Represents the state of a single reviewed item in a submission
 export type ItemRevision = {
   itemId: string; // Corresponds to ItemFormulario.id
+  itemNombre: string; // Denormalized name for easier display
   estado: EstadoItemRevision;
   observaciones?: string;
 };
@@ -50,11 +51,16 @@ export type ItemRevision = {
 export type RevisionAula = {
   id: string;
   asignacionFormularioAulaId: string; // Link to the assignment
+  aulaId: string; // Denormalized for easier querying
+  aulaNombre: string; // Denormalized for easier querying
+  formularioId: string; // Denormalized for easier querying
+  formularioNombre: string; // Denormalized for easier querying
   nombreOrdenanza: string; // Name of the person who filled the form
   fechaHora: string; // ISO date string
   items: ItemRevision[];
-  comentarios?: string;
+  comentariosGenerales?: string; // Renamed from 'comentarios' for clarity
 };
+
 
 export type ReporteReparacion = {
   id: string;
