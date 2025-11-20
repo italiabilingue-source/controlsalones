@@ -55,6 +55,7 @@ function ReportTable({ reports, isLoading, onUpdateStatus }: { reports: ReporteR
                         <TableRow>
                             <TableHead>Aula</TableHead>
                             <TableHead>Ítem a reparar</TableHead>
+                            <TableHead>Estado</TableHead>
                             <TableHead>Reportado</TableHead>
                             {onUpdateStatus && <TableHead className="text-right">Acción</TableHead>}
                         </TableRow>
@@ -66,6 +67,9 @@ function ReportTable({ reports, isLoading, onUpdateStatus }: { reports: ReporteR
                                 <TableCell>
                                     <div>{report.itemNombre}</div>
                                     {report.observaciones && <p className="text-xs text-muted-foreground mt-1">{report.observaciones}</p>}
+                                </TableCell>
+                                <TableCell>
+                                     <Badge variant={report.estado === 'No resuelto' ? 'destructive' : 'secondary'}>{report.estado}</Badge>
                                 </TableCell>
                                 <TableCell>
                                     <span className="flex items-center gap-2 text-muted-foreground text-xs">
@@ -91,9 +95,12 @@ function ReportTable({ reports, isLoading, onUpdateStatus }: { reports: ReporteR
                     <Card key={report.id}>
                         <CardHeader>
                             <CardTitle className="text-base">{report.itemNombre} - {report.aulaNombre}</CardTitle>
-                            <CardDescription className="flex items-center gap-2">
-                                <Clock className="h-4 w-4" />
-                                {formatDistanceToNow(new Date(report.fechaGeneracion), { addSuffix: true, locale: es })}
+                            <CardDescription>
+                                <Badge variant={report.estado === 'No resuelto' ? 'destructive' : 'secondary'} className="mb-2">{report.estado}</Badge>
+                                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                    <Clock className="h-4 w-4" />
+                                    {formatDistanceToNow(new Date(report.fechaGeneracion), { addSuffix: true, locale: es })}
+                                </div>
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
