@@ -23,7 +23,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
 
-import type { Aula, Formulario, User } from "@/lib/definitions";
+import type { Aula, Formulario } from "@/lib/definitions";
 
 const formSchema = z.object({
   items: z.array(
@@ -41,7 +41,6 @@ type ChecklistFormValues = z.infer<typeof formSchema>;
 interface ChecklistFormProps {
   aula: Aula;
   formulario: Formulario;
-  user: User;
   onSubmit: (data: ChecklistFormValues) => void;
 }
 
@@ -52,7 +51,7 @@ const estadoOptions = [
 ] as const;
 
 
-export default function ChecklistForm({ aula, formulario, user, onSubmit }: ChecklistFormProps) {
+export default function ChecklistForm({ aula, formulario, onSubmit }: ChecklistFormProps) {
   const form = useForm<ChecklistFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -72,7 +71,7 @@ export default function ChecklistForm({ aula, formulario, user, onSubmit }: Chec
           <CardHeader>
             <CardTitle>Revisión de: {aula.nombre}</CardTitle>
             <CardDescription>
-              Completando el formulario "{formulario.nombre}" por {user.name}.
+              Completando el formulario "{formulario.nombre}".
             </CardDescription>
           </CardHeader>
         </Card>

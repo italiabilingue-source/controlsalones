@@ -50,7 +50,7 @@ export type ItemRevision = {
 export type RevisionAula = {
   id: string;
   asignacionFormularioAulaId: string; // Link to the assignment
-  usuarioId: string; // Janitor's ID
+  usuarioId: string; // Janitor's ID - Now anonymous, can be a device ID or a constant.
   fechaHora: string; // ISO date string
   items: ItemRevision[];
   comentarios?: string;

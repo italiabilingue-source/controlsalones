@@ -2,19 +2,17 @@
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import ChecklistForm from "@/components/checklist/checklist-form";
-import { useFirebase, useUser } from "@/firebase";
+import { useFirebase } from "@/firebase";
 import { doc, getDoc, collection, query, where, getDocs, addDoc } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import type { Aula, Formulario, AsignacionFormularioAula, RevisionAula, ItemFormulario, ItemRevision } from "@/lib/definitions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter, useParams } from "next/navigation";
-import { useAuth } from "@/hooks/use-auth";
 
 
 function ChecklistPageContent({ aulaId }: { aulaId: string }) {
     const { firestore } = useFirebase();
-    const { user } = useAuth(); // Use our custom auth hook
     const { toast } = useToast();
     const router = useRouter();
 
@@ -88,14 +86,14 @@ function ChecklistPageContent({ aulaId }: { aulaId: string }) {
     }, [firestore, aulaId, toast]);
     
     const handleFormSubmit = async (data: any) => {
-        if (!firestore || !user || !aula || !formulario || !asignacion) {
+        if (!firestore || !aula || !formulario || !asignacion) {
             toast({ variant: "destructive", title: "Error", description: "No se pudo enviar el formulario. Faltan datos esenciales." });
             return;
         }
 
         const revisionData: Omit<RevisionAula, 'id'> = {
             asignacionFormularioAulaId: asignacion.id,
-            usuarioId: user.id, // Use app user ID
+            usuarioId: 'anonymous', // User system removed
             fechaHora: new Date().toISOString(),
             items: data.items.map((item: any): ItemRevision => ({
                 itemId: item.itemId,
@@ -156,14 +154,14 @@ function ChecklistPageContent({ aulaId }: { aulaId: string }) {
         )
     }
 
-    if (!aula || !formulario || !user) {
+    if (!aula || !formulario) {
         return <p className="py-8 container mx-auto text-center">No se encontraron datos para la revisión.</p>;
     }
 
 
     return (
         <div className="container mx-auto py-8">
-           <ChecklistForm aula={aula} formulario={formulario} user={user} onSubmit={handleFormSubmit} />
+           <ChecklistForm aula={aula} formulario={formulario} onSubmit={handleFormSubmit} />
         </div>
     );
 }
