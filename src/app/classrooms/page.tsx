@@ -1,6 +1,5 @@
 "use client";
 
-import { RouteGuard } from "@/components/route-guard";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -112,8 +111,6 @@ function ClassroomsPageContent() {
 
 export default function ClassroomsPage() {
     return (
-        <RouteGuard allowedRoles={['admin']}>
-            <ClassroomsPageContent />
-        </RouteGuard>
+        <ClassroomsPageContent />
     )
 }

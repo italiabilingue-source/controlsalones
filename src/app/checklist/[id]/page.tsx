@@ -1,6 +1,5 @@
 "use client";
 
-import { RouteGuard } from "@/components/route-guard";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import ChecklistForm from "@/components/checklist/checklist-form";
 import { useAuth, useFirebase, useUser } from "@/firebase";
@@ -159,8 +158,6 @@ function ChecklistPageContent({ params }: { params: { id: string } }) {
 
 export default function ChecklistPage({ params }: { params: { id: string } }) {
     return (
-        <RouteGuard allowedRoles={['janitor']}>
-            <ChecklistPageContent params={params} />
-        </RouteGuard>
+        <ChecklistPageContent params={params} />
     )
 }

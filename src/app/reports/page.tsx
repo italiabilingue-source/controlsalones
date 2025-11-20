@@ -1,6 +1,5 @@
 "use client";
 
-import { RouteGuard } from "@/components/route-guard";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 
 function ReportsPageContent() {
@@ -17,8 +16,6 @@ function ReportsPageContent() {
 
 export default function ReportsPage() {
     return (
-        <RouteGuard allowedRoles={['admin', 'technician']}>
-            <ReportsPageContent />
-        </RouteGuard>
+        <ReportsPageContent />
     )
 }

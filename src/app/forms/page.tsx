@@ -1,17 +1,15 @@
 "use client";
 
-import { RouteGuard } from "@/components/route-guard";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { PlusCircle, Edit, Trash2, ChevronRight } from "lucide-react";
+import { PlusCircle, Edit, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useCollection, useMemoFirebase } from "@/firebase";
 import { collection } from "firebase/firestore";
 import { useFirestore } from "@/firebase/provider";
 import type { Formulario } from "@/lib/definitions";
 import { Skeleton } from "@/components/ui/skeleton";
-import Link from "next/link";
 
 function FormsPageContent() {
     const firestore = useFirestore();
@@ -89,8 +87,6 @@ function FormsPageContent() {
 
 export default function FormsPage() {
     return (
-        <RouteGuard allowedRoles={['admin']}>
-            <FormsPageContent />
-        </RouteGuard>
+        <FormsPageContent />
     )
 }
