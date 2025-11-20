@@ -19,18 +19,20 @@ import { cn } from "@/lib/utils";
 import type { Formulario } from "@/lib/definitions";
 import { useFirestore } from "@/firebase";
 import { addDocumentNonBlocking, setDocumentNonBlocking } from "@/firebase/non-blocking-updates";
-import { collection, doc } from "firebase/firestore";
+import { collection, doc, writeBatch, getDocs, query } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import type { ItemFormulario } from "@/lib/definitions";
+
+const itemSchema = z.object({
+  id: z.string().optional(), // Keep track of existing items
+  nombre: z.string().min(1, "El nombre del ítem es requerido."),
+});
 
 const formTemplateSchema = z.object({
   nombre: z.string().min(3, "El nombre debe tener al menos 3 caracteres."),
-  items: z.array(
-    z.object({
-      nombre: z.string().min(1, "El nombre del ítem es requerido."),
-    })
-  ).min(1, "Debe haber al menos un ítem."),
+  items: z.array(itemSchema).min(1, "Debe haber al menos un ítem."),
 });
 
 type FormTemplateValues = z.infer<typeof formTemplateSchema>;
@@ -44,6 +46,8 @@ interface FormTemplateEditorProps {
 export default function FormTemplateEditor({ formTemplate, onSave, onCancel }: FormTemplateEditorProps) {
   const firestore = useFirestore();
   const { toast } = useToast();
+  const [initialItems, setInitialItems] = useState<ItemFormulario[]>([]);
+
 
   const form = useForm<FormTemplateValues>({
     resolver: zodResolver(formTemplateSchema),
@@ -54,18 +58,26 @@ export default function FormTemplateEditor({ formTemplate, onSave, onCancel }: F
   });
 
   useEffect(() => {
-    if (formTemplate) {
-        form.reset({
-            nombre: formTemplate.nombre,
-            items: formTemplate.items.length > 0 ? formTemplate.items.map(item => ({ nombre: item.nombre })) : [{ nombre: "" }],
-        });
-    } else {
-        form.reset({
-            nombre: "",
-            items: [{ nombre: "" }],
-        });
+    const fetchItems = async () => {
+        if (formTemplate && firestore) {
+            const itemsColRef = collection(firestore, 'formularios', formTemplate.id, 'items_formulario');
+            const itemsSnap = await getDocs(itemsColRef);
+            const items = itemsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as ItemFormulario));
+            setInitialItems(items);
+            form.reset({
+                nombre: formTemplate.nombre,
+                items: items.length > 0 ? items.map(item => ({ id: item.id, nombre: item.nombre })) : [{ nombre: "" }],
+            });
+        } else {
+             setInitialItems([]);
+             form.reset({
+                nombre: "",
+                items: [{ nombre: "" }],
+            });
+        }
     }
-  }, [formTemplate, form]);
+    fetchItems();
+  }, [formTemplate, firestore, form]);
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,
@@ -74,28 +86,60 @@ export default function FormTemplateEditor({ formTemplate, onSave, onCancel }: F
 
   const onSubmit = async (data: FormTemplateValues) => {
     if (!firestore) return;
-
+    
     try {
-        if (formTemplate) {
-            // Update existing form
-            const formRef = doc(firestore, 'formularios', formTemplate.id);
-            const itemsWithIds = data.items.map((item, index) => ({
-                id: formTemplate.items?.[index]?.id || `item-${Date.now()}-${index}`, // Keep existing id or create new
-                nombre: item.nombre,
-            }));
-            await setDocumentNonBlocking(formRef, { nombre: data.nombre, items: itemsWithIds }, { merge: true });
-            toast({ title: "Formulario Actualizado", description: `"${data.nombre}" ha sido actualizado.` });
-        } else {
-            // Create new form
-            const itemsWithIds = data.items.map((item, index) => ({
-                id: `item-${Date.now()}-${index}`,
-                nombre: item.nombre,
-            }));
-            await addDocumentNonBlocking(collection(firestore, 'formularios'), { nombre: data.nombre, items: itemsWithIds });
-            toast({ title: "Formulario Creado", description: `"${data.nombre}" ha sido creado exitosamente.` });
+      const batch = writeBatch(firestore);
+
+      if (formTemplate) {
+        // Update existing form
+        const formRef = doc(firestore, 'formularios', formTemplate.id);
+        batch.set(formRef, { nombre: data.nombre }, { merge: true });
+
+        const itemsColRef = collection(firestore, 'formularios', formTemplate.id, 'items_formulario');
+
+        // Logic to diff and update/create/delete items
+        const newItems = data.items;
+        const oldItems = initialItems;
+
+        const newItemsMap = new Map(newItems.filter(i => i.id).map(i => [i.id, i]));
+        const oldItemsMap = new Map(oldItems.map(i => [i.id, i]));
+
+        // Delete items not in new list
+        for (const oldItem of oldItems) {
+            if (!newItemsMap.has(oldItem.id)) {
+                batch.delete(doc(itemsColRef, oldItem.id));
+            }
         }
-        onSave();
+
+        for (const newItem of newItems) {
+            if (newItem.id) { // Existing item
+                const oldItem = oldItemsMap.get(newItem.id);
+                if (oldItem && oldItem.nombre !== newItem.nombre) {
+                    batch.update(doc(itemsColRef, newItem.id), { nombre: newItem.nombre });
+                }
+            } else { // New item
+                const newItemRef = doc(itemsColRef); // auto-generate ID
+                batch.set(newItemRef, { nombre: newItem.nombre });
+            }
+        }
+        
+        await batch.commit();
+        toast({ title: "Formulario Actualizado", description: `"${data.nombre}" ha sido actualizado.` });
+      } else {
+        // Create new form and its items subcollection
+        const newFormRef = doc(collection(firestore, 'formularios'));
+        batch.set(newFormRef, { nombre: data.nombre });
+
+        data.items.forEach(item => {
+            const newItemRef = doc(collection(newFormRef, 'items_formulario'));
+            batch.set(newItemRef, { nombre: item.nombre });
+        });
+        await batch.commit();
+        toast({ title: "Formulario Creado", description: `"${data.nombre}" ha sido creado exitosamente.` });
+      }
+      onSave();
     } catch (error) {
+        console.error("Error saving form: ", error);
         toast({
             variant: "destructive",
             title: "Error",

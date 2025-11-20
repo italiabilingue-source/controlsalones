@@ -13,7 +13,8 @@ export type User = {
 export type ItemFormulario = {
   id: string;
   nombre: string;
-  // `icon` property is removed as it's not in the new requirements
+  formularioId: string;
+  opcionesEstado: string[];
 };
 
 // Represents a configurable form template created by an admin
@@ -26,8 +27,13 @@ export type Formulario = {
 export type Aula = {
   id: string;
   nombre: string;
-  formularioId?: string | null; // ID of the assigned Formulario
 };
+
+export type AsignacionFormularioAula = {
+    id: string;
+    aulaId: string;
+    formularioId: string;
+}
 
 // The status options for a checklist item
 export type EstadoItemRevision = 'OK' | 'Mejorable' | 'Revisar urgente';
@@ -43,12 +49,11 @@ export type ItemRevision = {
 // Represents a full checklist submission by a janitor
 export type RevisionAula = {
   id: string;
-  aulaId: string;
-  formularioId: string;
+  asignacionFormularioAulaId: string; // Link to the assignment
   usuarioId: string; // Janitor's ID
   fechaHora: string; // ISO date string
   items: ItemRevision[];
-  comentariosGenerales?: string;
+  comentarios?: string;
 };
 
 export type ReporteReparacion = {

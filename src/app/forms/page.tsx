@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PlusCircle, Edit, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useCollection, useMemoFirebase } from "@/firebase";
-import { collection, doc } from "firebase/firestore";
+import { collection, doc, getDocs, writeBatch } from "firebase/firestore";
 import { useFirestore } from "@/firebase/provider";
 import type { Formulario } from "@/lib/definitions";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -19,15 +19,35 @@ import {
   SheetDescription
 } from "@/components/ui/sheet";
 import FormTemplateEditor from "@/components/forms/form-template-editor";
-import { deleteDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { useToast } from "@/hooks/use-toast";
 
 function FormsPageContent() {
     const firestore = useFirestore();
+    const { toast } = useToast();
     const formulariosQuery = useMemoFirebase(() => firestore ? collection(firestore, 'formularios') : null, [firestore]);
     const { data: formTemplates, isLoading } = useCollection<Formulario>(formulariosQuery);
 
     const [isSheetOpen, setIsSheetOpen] = useState(false);
     const [editingForm, setEditingForm] = useState<Formulario | null>(null);
+    const [itemCounts, setItemCounts] = useState<Record<string, number>>({});
+    const [isLoadingCounts, setIsLoadingCounts] = useState(false);
+
+
+    useEffect(() => {
+        if (formTemplates && firestore) {
+            setIsLoadingCounts(true);
+            const counts: Record<string, number> = {};
+            const promises = formTemplates.map(async (template) => {
+                const itemsColRef = collection(firestore, 'formularios', template.id, 'items_formulario');
+                const snapshot = await getDocs(itemsColRef);
+                counts[template.id] = snapshot.size;
+            });
+            Promise.all(promises).then(() => {
+                setItemCounts(counts);
+                setIsLoadingCounts(false);
+            });
+        }
+    }, [formTemplates, firestore]);
 
     const handleAddNew = () => {
         setEditingForm(null);
@@ -39,11 +59,30 @@ function FormsPageContent() {
         setIsSheetOpen(true);
     };
 
-    const handleDelete = (formId: string) => {
+    const handleDelete = async (formId: string) => {
         if (!firestore) return;
-        if (confirm("¿Estás seguro de que quieres eliminar este formulario? Esta acción no se puede deshacer.")) {
-            // Note: This does not delete subcollections. Proper deletion would need a cloud function.
-            deleteDocumentNonBlocking(doc(firestore, "formularios", formId));
+        if (confirm("¿Estás seguro de que quieres eliminar este formulario? Esta acción no se puede deshacer y eliminará los ítems asociados.")) {
+            try {
+                const formRef = doc(firestore, "formularios", formId);
+                const itemsColRef = collection(formRef, 'items_formulario');
+                
+                const batch = writeBatch(firestore);
+
+                // Delete all items in the subcollection
+                const itemsSnapshot = await getDocs(itemsColRef);
+                itemsSnapshot.forEach(doc => {
+                    batch.delete(doc.ref);
+                });
+
+                // Delete the main form document
+                batch.delete(formRef);
+
+                await batch.commit();
+                toast({ title: "Formulario Eliminado" });
+            } catch (error) {
+                console.error("Error deleting form: ", error);
+                toast({ variant: "destructive", title: "Error", description: "No se pudo eliminar el formulario." });
+            }
         }
     };
     
@@ -94,7 +133,7 @@ function FormsPageContent() {
                                 <TableRow key={template.id} className="hover:bg-muted/50">
                                     <TableCell className="font-medium">{template.nombre}</TableCell>
                                     <TableCell>
-                                        <Badge variant="secondary">{template.items?.length || 0} ítems</Badge>
+                                       {isLoadingCounts ? <Skeleton className="h-5 w-12" /> : <Badge variant="secondary">{itemCounts[template.id] || 0} ítems</Badge>}
                                     </TableCell>
                                     <TableCell className="text-right">
                                         <Button variant="ghost" size="icon" aria-label="Editar" onClick={() => handleEdit(template)}>

@@ -2,25 +2,25 @@
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import ChecklistForm from "@/components/checklist/checklist-form";
-import { useAuth, useFirebase, useUser } from "@/firebase";
-import { doc, getDoc, collection, getDocs } from "firebase/firestore";
+import { useFirebase, useUser } from "@/firebase";
+import { doc, getDoc, collection, query, where, getDocs } from "firebase/firestore";
 import { useEffect, useState } from "react";
-import type { Aula, Formulario, ItemFormulario } from "@/lib/definitions";
+import type { Aula, Formulario, AsignacionFormularioAula, RevisionAula } from "@/lib/definitions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { useRouter } from "next/navigation";
 
 
-function ChecklistPageContent({ params }: { params: { id: string } }) {
+function ChecklistPageContent({ params }: { params: { id: string } }) { // params.id is aulaId
     const { firestore } = useFirebase();
-    const { user } = useUser(); // User from Firebase Auth
-    const { user: simulatedUser, role } = useAuth(); // User from local mock
+    const { user } = useUser();
     const { toast } = useToast();
     const router = useRouter();
 
     const [aula, setAula] = useState<Aula | null>(null);
     const [formulario, setFormulario] = useState<Formulario | null>(null);
+    const [asignacion, setAsignacion] = useState<AsignacionFormularioAula | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
@@ -40,22 +40,32 @@ function ChecklistPageContent({ params }: { params: { id: string } }) {
                 }
                 const aulaData = { id: aulaSnap.id, ...aulaSnap.data() } as Aula;
                 setAula(aulaData);
-
-                // 2. Fetch assigned Formulario
-                if (!aulaData.formularioId) {
+                
+                // 2. Find the assignment for this classroom (aula)
+                const q = query(collection(firestore, "asignaciones_formulario_aula"), where("aulaId", "==", params.id));
+                const querySnapshot = await getDocs(q);
+                
+                if (querySnapshot.empty) {
                     throw new Error("Esta aula no tiene un formulario de revisión asignado.");
                 }
 
-                const formularioRef = doc(firestore, 'formularios', aulaData.formularioId);
+                const asignacionData = { id: querySnapshot.docs[0].id, ...querySnapshot.docs[0].data() } as AsignacionFormularioAula;
+                setAsignacion(asignacionData);
+
+                // 3. Fetch the Formulario using the ID from the assignment
+                const formularioRef = doc(firestore, 'formularios', asignacionData.formularioId);
                 const formularioSnap = await getDoc(formularioRef);
 
                 if (!formularioSnap.exists()) {
                     throw new Error("El formulario asignado no fue encontrado.");
                 }
                 
-                const itemsData = (formularioSnap.data().items || []).map((item: any) => ({...item}));
+                const itemsCollectionRef = collection(firestore, 'formularios', asignacionData.formularioId, 'items_formulario');
+                const itemsSnapshot = await getDocs(itemsCollectionRef);
+                const itemsData = itemsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
 
                 setFormulario({ id: formularioSnap.id, ...formularioSnap.data(), items: itemsData } as Formulario);
+
 
             } catch (err: any) {
                 setError(err.message || "Ocurrió un error al cargar los datos.");
@@ -74,22 +84,22 @@ function ChecklistPageContent({ params }: { params: { id: string } }) {
     }, [firestore, params.id, toast]);
     
     const handleFormSubmit = async (data: any) => {
-        if (!firestore || !user || !aula || !formulario) {
+        if (!firestore || !user || !aula || !formulario || !asignacion) {
             toast({ variant: "destructive", title: "Error", description: "No se pudo enviar el formulario." });
             return;
         }
 
-        const revision = {
-            aulaId: aula.id,
-            formularioId: formulario.id,
-            usuarioId: user.uid, // Use real firebase auth user ID
+        const revisionData: Omit<RevisionAula, 'id'> = {
+            asignacionFormularioAulaId: asignacion.id,
+            usuarioId: user.uid,
             fechaHora: new Date().toISOString(),
             items: data.items,
-            comentariosGenerales: data.comentariosGenerales,
+            comentarios: data.comentariosGenerales,
         };
 
         try {
-            await addDocumentNonBlocking(collection(firestore, 'revisiones_aula'), revision);
+            const revisionesCollectionRef = collection(firestore, 'revisiones_aula');
+            await addDocumentNonBlocking(revisionesCollectionRef, revisionData);
 
             toast({
                 title: "Revisión Guardada",
@@ -137,14 +147,14 @@ function ChecklistPageContent({ params }: { params: { id: string } }) {
         )
     }
 
-    if (!aula || !formulario || !simulatedUser) {
+    if (!aula || !formulario || !user) {
         return <p className="py-8 container mx-auto text-center">No se encontraron datos para la revisión.</p>;
     }
 
 
     return (
         <div className="container mx-auto py-8">
-           <ChecklistForm aula={aula} formulario={formulario} user={simulatedUser} onSubmit={handleFormSubmit} />
+           <ChecklistForm aula={aula} formulario={formulario} user={{id: user.uid, name: user.displayName || 'Usuario', role: 'janitor', avatarUrl: user.photoURL || ''}} onSubmit={handleFormSubmit} />
         </div>
     );
 }

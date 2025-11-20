@@ -6,8 +6,9 @@ import { Button } from '@/components/ui/button';
 import { ArrowRight, FileWarning, School } from 'lucide-react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection } from 'firebase/firestore';
-import type { Aula, Formulario } from '@/lib/definitions';
+import type { Aula, Formulario, AsignacionFormularioAula } from '@/lib/definitions';
 import { Skeleton } from '../ui/skeleton';
+import { useMemo } from 'react';
 
 export default function JanitorDashboard() {
   const firestore = useFirestore();
@@ -17,8 +18,20 @@ export default function JanitorDashboard() {
 
   const formulariosQuery = useMemoFirebase(() => firestore ? collection(firestore, 'formularios') : null, [firestore]);
   const { data: formTemplates, isLoading: isLoadingForms } = useCollection<Formulario>(formulariosQuery);
+  
+  const asignacionesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'asignaciones_formulario_aula') : null, [firestore]);
+  const { data: assignments, isLoading: isLoadingAssignments } = useCollection<AsignacionFormularioAula>(asignacionesQuery);
 
-  const isLoading = isLoadingClassrooms || isLoadingForms;
+  const isLoading = isLoadingClassrooms || isLoadingForms || isLoadingAssignments;
+
+  const classroomAssignments = useMemo(() => {
+    if (!assignments) return {};
+    return assignments.reduce((acc, assign) => {
+        acc[assign.aulaId] = assign.formularioId;
+        return acc;
+    }, {} as Record<string, string>);
+  }, [assignments]);
+
 
   return (
     <div className="space-y-8">
@@ -41,7 +54,8 @@ export default function JanitorDashboard() {
             ))
           ) : classrooms && classrooms.length > 0 ? (
             classrooms.map((classroom) => {
-              const form = formTemplates?.find(f => f.id === classroom.formularioId);
+              const assignedFormId = classroomAssignments[classroom.id];
+              const form = formTemplates?.find(f => f.id === assignedFormId);
               return (
                 <Card key={classroom.id} className="p-4 flex items-center justify-between transition-shadow hover:shadow-md">
                   <div className="flex items-center gap-4">
