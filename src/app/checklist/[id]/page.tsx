@@ -53,6 +53,9 @@ function ChecklistPageContent({ aulaId }: { aulaId: string }) {
                 setAsignacion(asignacionData);
 
                 // 3. Fetch the Formulario using the ID from the assignment
+                if (!asignacionData.formularioId) {
+                     throw new Error("La asignación encontrada no tiene un ID de formulario.");
+                }
                 const formularioRef = doc(firestore, 'formularios', asignacionData.formularioId);
                 const formularioSnap = await getDoc(formularioRef);
 
@@ -68,6 +71,7 @@ function ChecklistPageContent({ aulaId }: { aulaId: string }) {
 
 
             } catch (err: any) {
+                console.error("Fetch Error: ", err);
                 setError(err.message || "Ocurrió un error al cargar los datos.");
                 toast({
                     variant: "destructive",
@@ -85,7 +89,7 @@ function ChecklistPageContent({ aulaId }: { aulaId: string }) {
     
     const handleFormSubmit = async (data: any) => {
         if (!firestore || !user || !aula || !formulario || !asignacion) {
-            toast({ variant: "destructive", title: "Error", description: "No se pudo enviar el formulario." });
+            toast({ variant: "destructive", title: "Error", description: "No se pudo enviar el formulario. Faltan datos esenciales." });
             return;
         }
 
@@ -109,6 +113,7 @@ function ChecklistPageContent({ aulaId }: { aulaId: string }) {
             router.push('/ordenanza');
 
         } catch (error) {
+             console.error("Submit Error:", error);
              toast({
                 variant: "destructive",
                 title: "Error al guardar",
@@ -164,5 +169,3 @@ export default function ChecklistPage({ params }: { params: { id: string } }) {
         <ChecklistPageContent aulaId={params.id} />
     )
 }
-
-    
