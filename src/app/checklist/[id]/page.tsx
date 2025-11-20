@@ -98,7 +98,7 @@ function ChecklistPageContent({ aulaId }: { aulaId: string }) {
         };
 
         try {
-            const revisionesCollectionRef = collection(firestore, 'revisiones_aula');
+            const revisionesCollectionRef = collection(firestore, 'asignaciones_formulario_aula', asignacion.id, 'revisiones_aula');
             await addDocumentNonBlocking(revisionesCollectionRef, revisionData);
 
             toast({
@@ -164,3 +164,5 @@ export default function ChecklistPage({ params }: { params: { id: string } }) {
         <ChecklistPageContent aulaId={params.id} />
     )
 }
+
+    
