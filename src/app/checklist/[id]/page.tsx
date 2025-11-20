@@ -9,11 +9,12 @@ import type { Aula, Formulario, AsignacionFormularioAula, RevisionAula, ItemForm
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter, useParams } from "next/navigation";
+import { useAuth } from "@/hooks/use-auth";
 
 
 function ChecklistPageContent({ aulaId }: { aulaId: string }) {
     const { firestore } = useFirebase();
-    const { user } = useUser();
+    const { user } = useAuth(); // Use our custom auth hook
     const { toast } = useToast();
     const router = useRouter();
 
@@ -94,7 +95,7 @@ function ChecklistPageContent({ aulaId }: { aulaId: string }) {
 
         const revisionData: Omit<RevisionAula, 'id'> = {
             asignacionFormularioAulaId: asignacion.id,
-            usuarioId: user.uid,
+            usuarioId: user.id, // Use app user ID
             fechaHora: new Date().toISOString(),
             items: data.items.map((item: any): ItemRevision => ({
                 itemId: item.itemId,
@@ -162,7 +163,7 @@ function ChecklistPageContent({ aulaId }: { aulaId: string }) {
 
     return (
         <div className="container mx-auto py-8">
-           <ChecklistForm aula={aula} formulario={formulario} user={{id: user.uid, name: user.displayName || 'Usuario', role: 'janitor', avatarUrl: user.photoURL || ''}} onSubmit={handleFormSubmit} />
+           <ChecklistForm aula={aula} formulario={formulario} user={user} onSubmit={handleFormSubmit} />
         </div>
     );
 }

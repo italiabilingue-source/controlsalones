@@ -16,7 +16,7 @@ export function RouteGuard({
   children: ReactNode;
   allowedRoles: Role[];
 }) {
-  const { role, user, isUserLoading } = useAuth(); // Use isUserLoading from our mock auth
+  const { role, user, isUserLoading } = useAuth();
   const router = useRouter();
 
   const isAllowed = user && allowedRoles.includes(role);
