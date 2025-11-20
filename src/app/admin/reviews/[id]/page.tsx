@@ -10,7 +10,7 @@ import type { RevisionAula, ReporteReparacion, ItemRevision } from "@/lib/defini
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Calendar, User, Check, AlertTriangle, Settings, Tool } from 'lucide-react';
+import { Calendar, User, Check, AlertTriangle, Settings, Wrench } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const getStatusInfo = (estado: ItemRevision['estado'], repairStatus?: 'No resuelto' | 'Reparado') => {
@@ -23,7 +23,7 @@ const getStatusInfo = (estado: ItemRevision['estado'], repairStatus?: 'No resuel
             if (repairStatus === 'Reparado') {
                 return { icon: Settings, color: 'text-blue-600', label: 'Reparado' };
             }
-            return { icon: Tool, color: 'text-red-600', label: 'Reparación Pendiente' };
+            return { icon: Wrench, color: 'text-red-600', label: 'Reparación Pendiente' };
         default:
             return { icon: Check, color: 'text-gray-500', label: 'Desconocido' };
     }
