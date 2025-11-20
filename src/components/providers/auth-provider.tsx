@@ -1,14 +1,14 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { createContext, useState, useMemo } from "react";
-import type { User, Role } from "@/lib/definitions";
-import { USERS } from "@/lib/data";
+import React, { createContext, useState, useMemo, ReactNode, useEffect } from "react";
+import type { Role, User } from "@/lib/definitions";
+import { useUser, useAuth } from "@/firebase/provider";
+import { initiateAnonymousSignIn } from "@/firebase/non-blocking-login";
+import { USERS_MOCK } from "@/lib/data";
 
 interface AuthContextType {
-  user: User | null;
+  user: (User & { uid: string }) | null;
   role: Role;
-  setUser: (user: User | null) => void;
   setRole: (role: Role) => void;
   users: User[];
 }
@@ -16,17 +16,36 @@ interface AuthContextType {
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const { user: firebaseUser, isUserLoading } = useUser();
+  const auth = useAuth();
+  
   const [role, setRole] = useState<Role>('admin');
-  const users = USERS;
-  const user = useMemo(() => users.find(u => u.role === role) || users[0], [role, users]);
+  
+  useEffect(() => {
+    if (!firebaseUser && !isUserLoading && auth) {
+      initiateAnonymousSignIn(auth);
+    }
+  }, [firebaseUser, isUserLoading, auth]);
+
+  const users = USERS_MOCK;
+  const currentUser = useMemo(() => {
+    if (!firebaseUser) return null;
+    const mockUser = users.find(u => u.role === role);
+    return {
+      ...mockUser,
+      uid: firebaseUser.uid,
+      name: mockUser?.name || 'Anonymous',
+      avatarUrl: mockUser?.avatarUrl || '',
+    };
+  }, [firebaseUser, role, users]);
+
 
   const value = useMemo(() => ({
-    user,
+    user: currentUser,
     role,
-    setUser: () => {}, // This is a mock, so we don't implement setUser
     setRole,
     users,
-  }), [user, role, users]);
+  }), [currentUser, role, users]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
