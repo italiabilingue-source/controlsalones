@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
 import { addDocumentNonBlocking, updateDocumentNonBlocking, deleteDocumentNonBlocking } from "@/firebase/non-blocking-updates";
-import { collection, doc, deleteDoc, updateDoc } from "firebase/firestore";
+import { collection, doc, deleteDoc } from "firebase/firestore";
 import type { Aula, Formulario } from "@/lib/definitions";
 import { Building, Edit, PlusCircle, Trash2 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -43,7 +43,7 @@ function ClassroomDialog({
       toast({ variant: "destructive", title: "El nombre es requerido." });
       return;
     }
-    const data = { nombre: name, descripcion };
+    const data = { nombre: name, descripcion: description };
     
     if (classroom?.id) {
       // Update
