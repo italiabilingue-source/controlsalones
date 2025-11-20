@@ -1,17 +1,25 @@
 "use client";
 
 import { RouteGuard } from "@/components/route-guard";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { FORM_TEMPLATES } from "@/lib/data";
-import { PlusCircle, Edit, Trash2 } from "lucide-react";
-import { getItemIcon } from "@/lib/icons";
+import { PlusCircle, Edit, Trash2, ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { useCollection, useMemoFirebase } from "@/firebase";
+import { collection } from "firebase/firestore";
+import { useFirestore } from "@/firebase/provider";
+import type { Formulario } from "@/lib/definitions";
+import { Skeleton } from "@/components/ui/skeleton";
+import Link from "next/link";
 
 function FormsPageContent() {
+    const firestore = useFirestore();
+    const formulariosQuery = useMemoFirebase(() => firestore ? collection(firestore, 'formularios') : null, [firestore]);
+    const { data: formTemplates, isLoading } = useCollection<Formulario>(formulariosQuery);
+
     return (
-        <div className="space-y-8 container mx-auto">
+        <div className="space-y-8 container mx-auto py-8">
             <div className="flex items-center justify-between">
                 <div>
                     <h1 className="text-3xl font-bold font-headline tracking-tight">Formularios</h1>
@@ -26,33 +34,33 @@ function FormsPageContent() {
             <Card>
                 <CardHeader>
                     <CardTitle className="font-headline">Formularios Existentes</CardTitle>
+                    <CardDescription>Estos son las plantillas de formularios que los ordenanzas usarán para las revisiones.</CardDescription>
                 </CardHeader>
                 <CardContent>
+                    <div className="border rounded-lg">
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead className="w-[300px]">Nombre del Formulario</TableHead>
-                                <TableHead>Ítems</TableHead>
+                                <TableHead>Nombre del Formulario</TableHead>
+                                <TableHead>Nº de Ítems</TableHead>
                                 <TableHead className="text-right w-[120px]">Acciones</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {FORM_TEMPLATES.map((template) => {
-                                return (
-                                <TableRow key={template.id}>
-                                    <TableCell className="font-medium">{template.name}</TableCell>
+                            {isLoading ? (
+                                Array.from({ length: 3 }).map((_, i) => (
+                                    <TableRow key={i}>
+                                        <TableCell><Skeleton className="h-5 w-48" /></TableCell>
+                                        <TableCell><Skeleton className="h-5 w-12" /></TableCell>
+                                        <TableCell className="text-right"><Skeleton className="h-8 w-20 ml-auto" /></TableCell>
+                                    </TableRow>
+                                ))
+                            ) : formTemplates && formTemplates.length > 0 ? (
+                                formTemplates.map((template) => (
+                                <TableRow key={template.id} className="hover:bg-muted/50">
+                                    <TableCell className="font-medium">{template.nombre}</TableCell>
                                     <TableCell>
-                                        <div className="flex flex-wrap gap-2">
-                                            {template.items.map(item => {
-                                                const Icon = getItemIcon(item.icon);
-                                                return (
-                                                    <Badge variant="secondary" key={item.id} className="flex items-center gap-1.5">
-                                                        <Icon className="h-3 w-3" />
-                                                        {item.label}
-                                                    </Badge>
-                                                )
-                                            })}
-                                        </div>
+                                        <Badge variant="secondary">{template.items?.length || 0} ítems</Badge>
                                     </TableCell>
                                     <TableCell className="text-right">
                                         <Button variant="ghost" size="icon" aria-label="Editar">
@@ -63,9 +71,16 @@ function FormsPageContent() {
                                         </Button>
                                     </TableCell>
                                 </TableRow>
-                            )})}
+                            ))) : (
+                                <TableRow>
+                                    <TableCell colSpan={3} className="h-24 text-center">
+                                        No se encontraron formularios.
+                                    </TableCell>
+                                </TableRow>
+                            )}
                         </TableBody>
                     </Table>
+                    </div>
                 </CardContent>
             </Card>
         </div>

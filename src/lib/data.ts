@@ -1,4 +1,4 @@
-import type { User, FormTemplate, Classroom } from '@/lib/definitions';
+import type { User, Formulario, Aula } from '@/lib/definitions';
 
 // This is now mock data for the user switcher, not for authentication
 export const USERS_MOCK: User[] = [
@@ -10,6 +10,6 @@ export const USERS_MOCK: User[] = [
 // The following data will be seeded into Firestore, but kept here for reference
 // during development if needed. In a production app, you might remove this.
 // These are not used anymore as data is fetched from firestore
-export const FORM_TEMPLATES: FormTemplate[] = [];
+export const FORM_TEMPLATES: Formulario[] = [];
 
-export const CLASSROOMS: Classroom[] = [];
+export const CLASSROOMS: Aula[] = [];

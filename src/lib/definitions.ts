@@ -9,40 +9,47 @@ export type User = {
   avatarUrl: string;
 };
 
-export type FormItem = {
+// Represents an item within a form template, like "Ventilador" or "Luz"
+export type ItemFormulario = {
   id: string;
-  label: string;
-  icon: string; // Corresponds to a key in lib/icons
+  nombre: string;
+  // `icon` property is removed as it's not in the new requirements
 };
 
-export type FormTemplate = {
+// Represents a configurable form template created by an admin
+export type Formulario = {
   id: string;
-  name: string;
-  items: FormItem[];
+  nombre: string;
+  items: ItemFormulario[];
 };
 
-export type Classroom = {
+export type Aula = {
   id: string;
-  name: string;
-  assignedFormId: string | null;
+  nombre: string;
+  descripcion?: string;
+  formularioId?: string | null; // ID of the assigned Formulario
 };
 
-export type ChecklistItemStatus = 'Funciona' | 'No Funciona';
+// The status options for a checklist item
+export type EstadoItemRevision = 'OK' | 'Mejorable' | 'Revisar urgente';
 export type RepairItemStatus = 'Pendiente' | 'Reparado' | 'No Resuelto';
 
-export type ChecklistItem = {
-  itemId: string;
-  status: ChecklistItemStatus;
-  comment?: string;
+// Represents the state of a single reviewed item in a submission
+export type ItemRevision = {
+  itemId: string; // Corresponds to ItemFormulario.id
+  estado: EstadoItemRevision;
+  observaciones?: string;
 };
 
-export type Checklist = {
-  id:string;
-  classroomId: string;
-  formId: string;
-  userId: string; // Janitor's ID
-  createdAt: string; // ISO date string
-  items: ChecklistItem[];
+// Represents a full checklist submission by a janitor
+export type RevisionAula = {
+  id: string;
+  aulaId: string;
+  formularioId: string;
+  usuarioId: string; // Janitor's ID
+  fechaHora: string; // ISO date string
+  items: ItemRevision[];
+  comentariosGenerales?: string;
 };
 
 export type ReporteReparacion = {
@@ -52,12 +59,6 @@ export type ReporteReparacion = {
   itemFormularioId: string;
   estado: 'No resuelto' | 'Reparado';
 };
-
-export type Aula = {
-  id: string;
-  nombre: string;
-  descripcion?: string;
-}
 
 export type Intervention = {
   id: string;
