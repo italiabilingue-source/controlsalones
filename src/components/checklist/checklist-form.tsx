@@ -111,7 +111,7 @@ export default function ChecklistForm({ aula, formulario, onSubmit }: ChecklistF
                       <RadioGroup
                         onValueChange={field.onChange}
                         defaultValue={field.value}
-                        className="grid grid-cols-3 gap-4"
+                        className="grid grid-cols-1 sm:grid-cols-3 gap-4"
                       >
                         {estadoOptions.map((option) => (
                           <FormItem key={option.value}>

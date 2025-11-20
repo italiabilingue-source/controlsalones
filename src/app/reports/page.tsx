@@ -15,11 +15,11 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Wrench, CheckCircle, Clock } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
-function ReportsTable({ reports, isLoading, onUpdateStatus }: { reports: ReporteReparacion[] | null, isLoading: boolean, onUpdateStatus: (id: string, status: 'Reparado' | 'No resuelto') => void }) {
+function ReportsList({ reports, isLoading, onUpdateStatus }: { reports: ReporteReparacion[] | null, isLoading: boolean, onUpdateStatus: (id: string, status: 'Reparado' | 'No resuelto') => void }) {
     if (isLoading) {
         return (
-             <div className="border rounded-lg">
-                <Table>
+             <div className="border rounded-lg overflow-hidden">
+                <Table className="hidden md:table">
                     <TableHeader>
                         <TableRow>
                             <TableHead>Aula</TableHead>
@@ -41,6 +41,11 @@ function ReportsTable({ reports, isLoading, onUpdateStatus }: { reports: Reporte
                     ))}
                     </TableBody>
                 </Table>
+                 <div className="md:hidden p-4 space-y-4">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                        <Skeleton key={i} className="h-24 w-full" />
+                    ))}
+                </div>
             </div>
         );
     }
@@ -56,7 +61,8 @@ function ReportsTable({ reports, isLoading, onUpdateStatus }: { reports: Reporte
     }
 
     return (
-        <div className="border rounded-lg">
+        <>
+        <div className="border rounded-lg overflow-hidden hidden md:block">
             <Table>
                 <TableHeader>
                     <TableRow>
@@ -81,8 +87,8 @@ function ReportsTable({ reports, isLoading, onUpdateStatus }: { reports: Reporte
                                 </Badge>
                             </TableCell>
                             <TableCell>
-                                <span className="flex items-center gap-2 text-muted-foreground">
-                                    <Clock className="h-4 w-4" />
+                                <span className="flex items-center gap-2 text-muted-foreground text-xs">
+                                    <Clock className="h-3 w-3" />
                                     {formatDistanceToNow(new Date(report.fechaGeneracion), { addSuffix: true, locale: es })}
                                 </span>
                             </TableCell>
@@ -99,6 +105,35 @@ function ReportsTable({ reports, isLoading, onUpdateStatus }: { reports: Reporte
                 </TableBody>
             </Table>
         </div>
+         <div className="grid gap-4 md:hidden">
+            {reports.map((report) => (
+                <Card key={report.id}>
+                    <CardHeader>
+                        <CardTitle className="text-base">{report.itemNombre} - {report.aulaNombre}</CardTitle>
+                        <CardDescription className="flex items-center gap-2">
+                             <Clock className="h-4 w-4" />
+                            {formatDistanceToNow(new Date(report.fechaGeneracion), { addSuffix: true, locale: es })}
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        {report.observaciones && <p className="text-sm text-muted-foreground">{report.observaciones}</p>}
+                        <div>
+                             <Badge variant={report.estado === 'No resuelto' ? 'destructive' : 'secondary'}>
+                                {report.estado}
+                            </Badge>
+                        </div>
+                         {report.estado === 'No resuelto' && (
+                            <Button size="sm" className="w-full" onClick={() => onUpdateStatus(report.id, 'Reparado')}>
+                               <CheckCircle className="mr-2 h-4 w-4"/>
+                               Marcar como Reparado
+                           </Button>
+                       )}
+                    </CardContent>
+                </Card>
+            ))}
+        </div>
+        </>
+
     )
 }
 
@@ -152,10 +187,10 @@ function ReportsPageContent() {
                             <TabsTrigger value="Reparado">Completados</TabsTrigger>
                         </TabsList>
                         <TabsContent value="No resuelto">
-                            <ReportsTable reports={reports} isLoading={isLoading} onUpdateStatus={handleUpdateStatus} />
+                            <ReportsList reports={reports} isLoading={isLoading} onUpdateStatus={handleUpdateStatus} />
                         </TabsContent>
                         <TabsContent value="Reparado">
-                            <ReportsTable reports={reports} isLoading={isLoading} onUpdateStatus={handleUpdateStatus} />
+                            <ReportsList reports={reports} isLoading={isLoading} onUpdateStatus={handleUpdateStatus} />
                         </TabsContent>
                     </Tabs>
                 </CardContent>

@@ -44,12 +44,12 @@ export default function JanitorDashboard() {
         <CardContent className="grid gap-4">
           {isLoading ? (
             Array.from({ length: 4 }).map((_, i) => (
-              <Card key={i} className="p-4 flex items-center justify-between">
-                <div>
+              <Card key={i} className="p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div className="flex-1">
                   <Skeleton className="h-6 w-24 mb-2" />
                   <Skeleton className="h-4 w-40" />
                 </div>
-                <Skeleton className="h-10 w-28" />
+                <Skeleton className="h-10 w-full sm:w-28" />
               </Card>
             ))
           ) : classrooms && classrooms.length > 0 ? (
@@ -57,9 +57,9 @@ export default function JanitorDashboard() {
               const assignedFormId = classroomAssignments[classroom.id];
               const form = formTemplates?.find(f => f.id === assignedFormId);
               return (
-                <Card key={classroom.id} className="p-4 flex items-center justify-between transition-shadow hover:shadow-md">
-                  <div className="flex items-center gap-4">
-                    <School className="h-5 w-5 text-muted-foreground" />
+                <Card key={classroom.id} className="p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-shadow hover:shadow-md">
+                  <div className="flex items-center gap-4 flex-1">
+                    <School className="h-5 w-5 text-muted-foreground flex-shrink-0" />
                     <div>
                       <h3 className="font-semibold">{classroom.nombre}</h3>
                       {form ? (
@@ -71,8 +71,8 @@ export default function JanitorDashboard() {
                       )}
                     </div>
                   </div>
-                  <Link href={`/checklist/${classroom.id}`} passHref>
-                    <Button variant="secondary" disabled={!form}>
+                  <Link href={`/checklist/${classroom.id}`} passHref className='w-full sm:w-auto'>
+                    <Button variant="secondary" disabled={!form} className="w-full sm:w-auto">
                       Revisar <ArrowRight className="ml-2 h-4 w-4" />
                     </Button>
                   </Link>

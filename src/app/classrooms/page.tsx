@@ -170,7 +170,9 @@ function ClassroomsPageContent() {
         if (confirm("¿Estás seguro de que quieres eliminar esta aula? Esto también eliminará las asignaciones asociadas.")) {
             try {
                 // First, delete the main classroom document
-                await deleteDoc(doc(firestore, "aulas", classroomId));
+                deleteDoc(doc(firestore, "aulas", classroomId)).catch(e => {
+                  console.error("Failed to delete classroom", e)
+                });
     
                 // Then, find and delete associated assignments
                 const asignacionRef = collection(firestore, "asignaciones_formulario_aula");
@@ -198,12 +200,12 @@ function ClassroomsPageContent() {
 
     return (
         <div className="space-y-8 container mx-auto py-8">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div>
                   <h1 className="text-3xl font-bold font-headline tracking-tight">Aulas</h1>
                   <p className="text-muted-foreground">Crear aulas y asignar formularios de revisión.</p>
               </div>
-              <Button onClick={handleAddNew}>
+              <Button onClick={handleAddNew} className="w-full sm:w-auto">
                   <PlusCircle className="mr-2 h-4 w-4" />
                   Nueva Aula
               </Button>
@@ -214,8 +216,8 @@ function ClassroomsPageContent() {
                     <CardDescription>Añade, edita o elimina aulas y selecciona qué formulario de revisión corresponde a cada una.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <div className="border rounded-lg">
-                        <Table>
+                    <div className="border rounded-lg overflow-hidden">
+                        <Table className="hidden md:table">
                             <TableHeader>
                                 <TableRow>
                                     <TableHead>Aula</TableHead>
@@ -278,6 +280,53 @@ function ClassroomsPageContent() {
                                 )}
                             </TableBody>
                         </Table>
+                         <div className="md:hidden">
+                            {isLoading ? (
+                                <div className="p-4 space-y-4">
+                                     {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-28 w-full" />)}
+                                </div>
+                            ) : classrooms && classrooms.length > 0 ? (
+                                <div className="space-y-4 p-2">
+                                {classrooms.map((classroom) => (
+                                    <div key={classroom.id} className="border rounded-lg p-4 space-y-3">
+                                        <div className="flex items-center justify-between">
+                                            <p className="font-medium flex items-center gap-2">
+                                                <Building className="h-4 w-4 text-muted-foreground" />
+                                                {classroom.nombre}
+                                            </p>
+                                            <div>
+                                                <Button variant="ghost" size="icon" aria-label="Editar" onClick={() => handleEdit(classroom)}>
+                                                    <Edit className="h-4 w-4" />
+                                                </Button>
+                                                <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" aria-label="Eliminar" onClick={() => handleDelete(classroom.id)}>
+                                                    <Trash2 className="h-4 w-4" />
+                                                </Button>
+                                            </div>
+                                        </div>
+                                         <Select 
+                                            value={classroomAssignments[classroom.id] || 'none'}
+                                            onValueChange={(value) => handleFormAssignment(classroom.id, value)}
+                                            disabled={!formTemplates}
+                                        >
+                                            <SelectTrigger className="w-full">
+                                                <SelectValue placeholder="Seleccionar formulario" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="none">Ninguno</SelectItem>
+                                                {formTemplates?.map(template => (
+                                                    <SelectItem key={template.id} value={template.id}>{template.nombre}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                ))}
+                                </div>
+                            ) : (
+                                 <p className="h-24 text-center flex items-center justify-center text-muted-foreground">
+                                    No hay aulas registradas.
+                                </p>
+                            )}
+                         </div>
                     </div>
                 </CardContent>
             </Card>
