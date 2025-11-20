@@ -1,13 +1,30 @@
+"use client";
+
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { FileText, School, Wrench, ArrowRight } from 'lucide-react';
-import { REPAIR_REPORTS, CLASSROOMS, FORM_TEMPLATES } from '@/lib/data';
+import { useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore } from '@/firebase/provider';
+import { collection, query, where } from 'firebase/firestore';
+import { useEffect, useState } from 'react';
 
 export default function AdminDashboard() {
-  const pendingReports = REPAIR_REPORTS.filter(r => r.items.some(i => i.status === 'Pendiente')).length;
-  const classroomCount = CLASSROOMS.length;
-  const formCount = FORM_TEMPLATES.length;
+  const firestore = useFirestore();
+
+  const aulasQuery = useMemoFirebase(() => firestore ? collection(firestore, 'aulas') : null, [firestore]);
+  const { data: classrooms } = useCollection(aulasQuery);
+
+  const formulariosQuery = useMemoFirebase(() => firestore ? collection(firestore, 'formularios') : null, [firestore]);
+  const { data: formTemplates } = useCollection(formulariosQuery);
+  
+  const reportesQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'reportes_reparacion'), where('estado', '==', 'No resuelto')) : null, [firestore]);
+  const { data: pendingReports } = useCollection(reportesQuery);
+  
+  const classroomCount = classrooms?.length ?? 0;
+  const formCount = formTemplates?.length ?? 0;
+  const pendingReportsCount = pendingReports?.length ?? 0;
+
 
   return (
     <div className="space-y-8">
@@ -20,7 +37,7 @@ export default function AdminDashboard() {
             <Wrench className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{pendingReports}</div>
+            <div className="text-2xl font-bold">{pendingReportsCount}</div>
             <p className="text-xs text-muted-foreground">Reportes que necesitan atención</p>
           </CardContent>
         </Card>

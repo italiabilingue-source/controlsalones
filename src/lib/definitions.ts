@@ -1,3 +1,5 @@
+import { Timestamp } from "firebase/firestore";
+
 export type Role = 'admin' | 'janitor' | 'technician';
 
 export type User = {
@@ -43,21 +45,19 @@ export type Checklist = {
   items: ChecklistItem[];
 };
 
-export type RepairItem = {
-  itemId: string;
-  status: RepairItemStatus;
-  technicianComment?: string;
-  repairedAt?: string; // ISO date string
+export type ReporteReparacion = {
+  id: string;
+  revisionAulaId: string;
+  fechaGeneracion: string; // Consider using Firestore Timestamp for dates
+  itemFormularioId: string;
+  estado: 'No resuelto' | 'Reparado';
 };
 
-export type RepairReport = {
+export type Aula = {
   id: string;
-  checklistId: string;
-  classroomId: string;
-  technicianId: string | null;
-  createdAt: string; // ISO date string
-  items: RepairItem[];
-};
+  nombre: string;
+  descripcion?: string;
+}
 
 export type Intervention = {
   id: string;

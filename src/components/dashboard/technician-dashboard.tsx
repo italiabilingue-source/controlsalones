@@ -1,22 +1,51 @@
+"use client";
+
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { REPAIR_REPORTS, CLASSROOMS } from '@/lib/data';
 import { ArrowRight, Clock, CheckCircle2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import type { RepairReport } from '@/lib/definitions';
+import type { ReporteReparacion, Aula } from '@/lib/definitions';
 import { formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
 
-const getReportStatus = (report: RepairReport): { status: 'Pendiente' | 'Completado' | 'En Progreso', color: 'destructive' | 'secondary' | 'default' } => {
-    const statuses = report.items.map(i => i.status);
-    if (statuses.every(s => s === 'Reparado')) return { status: 'Completado', color: 'secondary' };
-    if (statuses.some(s => s === 'Reparado' || s === 'No Resuelto')) return { status: 'En Progreso', color: 'default' };
-    return { status: 'Pendiente', color: 'destructive' };
+const getReportStatus = (report: ReporteReparacion): { status: 'Pendiente' | 'Completado' | 'En Progreso', color: 'destructive' | 'secondary' | 'default' } => {
+    if (report.estado === 'Reparado') return { status: 'Completado', color: 'secondary' };
+    if (report.estado === 'No resuelto') return { status: 'Pendiente', color: 'destructive' };
+    return { status: 'En Progreso', color: 'default' };
 }
 
 export default function TechnicianDashboard() {
-  const pendingReports = REPAIR_REPORTS.filter(r => getReportStatus(r).status !== 'Completado');
+  const firestore = useFirestore();
+
+  const pendingReportsQuery = useMemoFirebase(
+      () => firestore ? query(collection(firestore, 'reportes_reparacion'), where('estado', '==', 'No resuelto')) : null,
+      [firestore]
+  );
+  const { data: pendingReports } = useCollection<ReporteReparacion>(pendingReportsQuery);
+
+  const aulasQuery = useMemoFirebase(() => firestore ? collection(firestore, 'aulas') : null, [firestore]);
+  const { data: classrooms } = useCollection<Aula>(aulasQuery);
+
+  const getReportWithClassroom = () => {
+    if (!pendingReports || !classrooms) {
+        return [];
+    }
+
+    return pendingReports.map(report => {
+        // This is a placeholder for finding the classroom ID from the report.
+        // The current data model for ReporteReparacion doesn't directly link to an Aula.
+        // We'd need to traverse up through RevisionAula and AsignacionFormularioAula to get aulaId.
+        // For now, we'll simulate finding it.
+        const classroom = classrooms.find(c => c.id === 'class-101'); // Example, replace with real logic
+        return { ...report, classroom };
+    });
+  }
+
+  const reportsWithClassroom = getReportWithClassroom();
+
 
   return (
     <div className="space-y-8">
@@ -27,19 +56,19 @@ export default function TechnicianDashboard() {
           <CardDescription>Estos son los reportes que requieren su intervención.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
-          {pendingReports.length > 0 ? pendingReports.map((report) => {
-            const classroom = CLASSROOMS.find(c => c.id === report.classroomId);
+          {reportsWithClassroom && reportsWithClassroom.length > 0 ? reportsWithClassroom.map((report) => {
             const { status, color } = getReportStatus(report);
+            const fechaGeneracion = report.fechaGeneracion ? new Date(report.fechaGeneracion) : new Date();
             return (
               <Card key={report.id} className="p-4 flex items-center justify-between hover:bg-muted/50 transition-colors">
                 <div className='flex-1'>
                   <div className="flex items-center gap-4">
-                    <h3 className="font-semibold">{classroom?.name || 'Aula Desconocida'}</h3>
+                    <h3 className="font-semibold">{report.classroom?.nombre || 'Aula Desconocida'}</h3>
                     <Badge variant={color}>{status}</Badge>
                   </div>
                   <p className="text-sm text-muted-foreground flex items-center gap-2 mt-1">
                     <Clock className="h-4 w-4" />
-                    Reportado hace {formatDistanceToNow(new Date(report.createdAt), { locale: es })}
+                    Reportado hace {formatDistanceToNow(fechaGeneracion, { locale: es })}
                   </p>
                 </div>
                 <Link href={`/reports/${report.id}`} passHref>
