@@ -2,7 +2,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import ChecklistForm from "@/components/checklist/checklist-form";
-import { useFirebase } from "@/firebase";
+import { useFirebase, useFirestore } from "@/firebase";
 import { doc, getDoc, collection, query, where, getDocs, writeBatch } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import type { Aula, Formulario, AsignacionFormularioAula, RevisionAula, ItemRevision, ReporteReparacion, ItemFormulario } from "@/lib/definitions";
@@ -12,7 +12,7 @@ import { useRouter, useParams } from "next/navigation";
 
 
 function ChecklistPageContent({ aulaId }: { aulaId: string }) {
-    const { firestore } = useFirebase();
+    const firestore = useFirestore();
     const { toast } = useToast();
     const router = useRouter();
 
@@ -95,7 +95,6 @@ function ChecklistPageContent({ aulaId }: { aulaId: string }) {
             const batch = writeBatch(firestore);
     
             // 1. Create the main Revision document
-            // Change: Store revisions in a root collection for easier querying
             const revisionesCollectionRef = collection(firestore, 'revisiones_aula');
             const newRevisionRef = doc(revisionesCollectionRef);
     
@@ -209,7 +208,6 @@ export default function ChecklistPage() {
     const aulaId = params.id as string;
 
     if (!aulaId) {
-        // You can render a loading state or a not found message
         return <p>Cargando...</p>;
     }
 

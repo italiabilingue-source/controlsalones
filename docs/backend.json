@@ -198,6 +198,7 @@
         "itemNombre",
         "aulaId",
         "aulaNombre",
+        "observaciones",
         "estado"
       ]
     }

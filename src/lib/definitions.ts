@@ -14,7 +14,6 @@ export type ItemFormulario = {
   id: string;
   nombre: string;
   formularioId: string;
-  opcionesEstado: string[];
 };
 
 // Represents a configurable form template created by an admin
@@ -44,7 +43,7 @@ export type ItemRevision = {
   itemId: string; // Corresponds to ItemFormulario.id
   itemNombre: string; // Denormalized name for easier display
   estado: EstadoItemRevision;
-  observaciones?: string;
+  observaciones: string;
 };
 
 // Represents a full checklist submission by a janitor
@@ -58,7 +57,7 @@ export type RevisionAula = {
   nombreOrdenanza: string; // Name of the person who filled the form
   fechaHora: string; // ISO date string
   items: ItemRevision[];
-  comentariosGenerales?: string; // Renamed from 'comentarios' for clarity
+  comentariosGenerales: string;
 };
 
 
