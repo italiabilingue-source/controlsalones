@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import type { Aula, Formulario, AsignacionFormularioAula, RevisionAula } from "@/lib/definitions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { useRouter } from "next/navigation";
+import { useRouter, useParams } from "next/navigation";
 
 
 function ChecklistPageContent({ aulaId }: { aulaId: string }) {
@@ -163,8 +163,17 @@ function ChecklistPageContent({ aulaId }: { aulaId: string }) {
     );
 }
 
-export default function ChecklistPage({ params }: { params: { id: string } }) {
+
+export default function ChecklistPage() {
+    const params = useParams();
+    const aulaId = params.id as string;
+
+    if (!aulaId) {
+        // You can render a loading state or a not found message
+        return <p>Cargando...</p>;
+    }
+
     return (
-        <ChecklistPageContent aulaId={params.id} />
+        <ChecklistPageContent aulaId={aulaId} />
     )
 }
