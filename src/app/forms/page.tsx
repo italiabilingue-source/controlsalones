@@ -1,20 +1,56 @@
 "use client";
 
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PlusCircle, Edit, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useCollection, useMemoFirebase } from "@/firebase";
-import { collection } from "firebase/firestore";
+import { collection, doc } from "firebase/firestore";
 import { useFirestore } from "@/firebase/provider";
 import type { Formulario } from "@/lib/definitions";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription
+} from "@/components/ui/sheet";
+import FormTemplateEditor from "@/components/forms/form-template-editor";
+import { deleteDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 
 function FormsPageContent() {
     const firestore = useFirestore();
     const formulariosQuery = useMemoFirebase(() => firestore ? collection(firestore, 'formularios') : null, [firestore]);
     const { data: formTemplates, isLoading } = useCollection<Formulario>(formulariosQuery);
+
+    const [isSheetOpen, setIsSheetOpen] = useState(false);
+    const [editingForm, setEditingForm] = useState<Formulario | null>(null);
+
+    const handleAddNew = () => {
+        setEditingForm(null);
+        setIsSheetOpen(true);
+    };
+
+    const handleEdit = (form: Formulario) => {
+        setEditingForm(form);
+        setIsSheetOpen(true);
+    };
+
+    const handleDelete = (formId: string) => {
+        if (!firestore) return;
+        if (confirm("¿Estás seguro de que quieres eliminar este formulario? Esta acción no se puede deshacer.")) {
+            // Note: This does not delete subcollections. Proper deletion would need a cloud function.
+            deleteDocumentNonBlocking(doc(firestore, "formularios", formId));
+        }
+    };
+    
+    const handleSheetClose = () => {
+        setIsSheetOpen(false);
+        setEditingForm(null);
+    }
 
     return (
         <div className="space-y-8 container mx-auto py-8">
@@ -23,7 +59,7 @@ function FormsPageContent() {
                     <h1 className="text-3xl font-bold font-headline tracking-tight">Formularios</h1>
                     <p className="text-muted-foreground">Crear, editar y borrar formularios de revisión.</p>
                 </div>
-                <Button>
+                <Button onClick={handleAddNew}>
                     <PlusCircle className="mr-2 h-4 w-4" />
                     Nuevo Formulario
                 </Button>
@@ -61,10 +97,10 @@ function FormsPageContent() {
                                         <Badge variant="secondary">{template.items?.length || 0} ítems</Badge>
                                     </TableCell>
                                     <TableCell className="text-right">
-                                        <Button variant="ghost" size="icon" aria-label="Editar">
+                                        <Button variant="ghost" size="icon" aria-label="Editar" onClick={() => handleEdit(template)}>
                                             <Edit className="h-4 w-4" />
                                         </Button>
-                                        <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" aria-label="Eliminar">
+                                        <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" aria-label="Eliminar" onClick={() => handleDelete(template.id)}>
                                             <Trash2 className="h-4 w-4" />
                                         </Button>
                                     </TableCell>
@@ -72,7 +108,7 @@ function FormsPageContent() {
                             ))) : (
                                 <TableRow>
                                     <TableCell colSpan={3} className="h-24 text-center">
-                                        No se encontraron formularios.
+                                        No se encontraron formularios. Haz clic en "Nuevo Formulario" para crear uno.
                                     </TableCell>
                                 </TableRow>
                             )}
@@ -81,6 +117,22 @@ function FormsPageContent() {
                     </div>
                 </CardContent>
             </Card>
+
+            <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
+                <SheetContent className="sm:max-w-lg w-full">
+                    <SheetHeader>
+                        <SheetTitle>{editingForm ? 'Editar Formulario' : 'Crear Nuevo Formulario'}</SheetTitle>
+                        <SheetDescription>
+                            {editingForm ? `Editando "${editingForm.nombre}".` : 'Añade un nombre y los ítems que se deben revisar.'}
+                        </SheetDescription>
+                    </SheetHeader>
+                    <FormTemplateEditor 
+                        formTemplate={editingForm}
+                        onSave={handleSheetClose}
+                        onCancel={handleSheetClose}
+                    />
+                </SheetContent>
+            </Sheet>
         </div>
     );
 }
