@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { Building2 } from "lucide-react";
-import { RoleSwitcher } from "./auth/role-switcher";
 
 export default function AppHeader() {
   return (
@@ -17,7 +16,7 @@ export default function AppHeader() {
           </Link>
         </div>
         <div className="flex flex-1 items-center justify-end space-x-2">
-          <RoleSwitcher />
+          {/* RoleSwitcher removed */}
         </div>
       </div>
     </header>
