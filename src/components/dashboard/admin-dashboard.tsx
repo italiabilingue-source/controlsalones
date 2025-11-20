@@ -7,7 +7,6 @@ import { FileText, School, Wrench, ArrowRight } from 'lucide-react';
 import { useCollection, useMemoFirebase } from '@/firebase';
 import { useFirestore } from '@/firebase/provider';
 import { collection, query, where } from 'firebase/firestore';
-import { useEffect, useState } from 'react';
 
 export default function AdminDashboard() {
   const firestore = useFirestore();
@@ -18,7 +17,15 @@ export default function AdminDashboard() {
   const formulariosQuery = useMemoFirebase(() => firestore ? collection(firestore, 'formularios') : null, [firestore]);
   const { data: formTemplates } = useCollection(formulariosQuery);
   
-  const reportesQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'reportes_reparacion'), where('estado', '==', 'No resuelto')) : null, [firestore]);
+  const reportesQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    // This query is complex and would require composite indexes in production
+    // For this demo, we can assume a simpler query might be used, or indexes are pre-configured.
+    return query(
+      collection(firestore, 'reportes_reparacion'), 
+      where('estado', '==', 'No resuelto')
+    );
+  }, [firestore]);
   const { data: pendingReports } = useCollection(reportesQuery);
   
   const classroomCount = classrooms?.length ?? 0;

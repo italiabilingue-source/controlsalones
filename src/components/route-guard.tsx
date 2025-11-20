@@ -16,20 +16,21 @@ export function RouteGuard({
   children: ReactNode;
   allowedRoles: Role[];
 }) {
-  const { role, user } = useAuth();
+  const { role, user, isUserLoading } = useAuth(); // Use isUserLoading from our mock auth
   const router = useRouter();
 
   const isAllowed = user && allowedRoles.includes(role);
-
+  
   useEffect(() => {
-    if (user && !isAllowed) {
+    // We only redirect if loading is finished and the user is defined but not allowed.
+    if (!isUserLoading && user && !isAllowed) {
       router.push("/");
     }
-  }, [isAllowed, user, router]);
+  }, [isAllowed, isUserLoading, user, router]);
 
-  if (!user) {
+  if (isUserLoading || !user) {
     return (
-        <div className="space-y-8">
+        <div className="container mx-auto p-4 md:p-8 space-y-8">
             <Skeleton className="h-10 w-1/3" />
             <Card>
                 <CardHeader>
@@ -46,7 +47,7 @@ export function RouteGuard({
 
   if (!isAllowed) {
     return (
-        <div className="flex items-center justify-center h-full pt-16">
+        <div className="container mx-auto p-4 md:p-8 flex items-center justify-center h-full pt-16">
             <Card className="w-full max-w-md">
                 <CardHeader className="items-center text-center">
                     <div className="p-3 rounded-full bg-destructive/10">
@@ -55,7 +56,7 @@ export function RouteGuard({
                     <CardTitle className="font-headline text-2xl pt-2">Acceso Denegado</CardTitle>
                 </CardHeader>
                 <CardContent className="text-center">
-                    <p className="text-muted-foreground">No tienes permiso para ver esta página. Serás redirigido al panel principal.</p>
+                    <p className="text-muted-foreground">No tienes permiso para ver esta página. Serás redirigido.</p>
                 </CardContent>
             </Card>
         </div>

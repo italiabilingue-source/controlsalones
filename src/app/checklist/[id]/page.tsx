@@ -3,13 +3,12 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import ChecklistForm from "@/components/checklist/checklist-form";
 import { useAuth, useFirebase, useUser } from "@/firebase";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc, collection, getDocs } from "firebase/firestore";
 import { useEffect, useState } from "react";
-import type { Aula, Formulario } from "@/lib/definitions";
+import type { Aula, Formulario, ItemFormulario } from "@/lib/definitions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
-import { collection } from "firebase/firestore";
 import { useRouter } from "next/navigation";
 
 
@@ -54,12 +53,6 @@ function ChecklistPageContent({ params }: { params: { id: string } }) {
                     throw new Error("El formulario asignado no fue encontrado.");
                 }
                 
-                // Fetch items subcollection
-                const itemsRef = collection(firestore, 'formularios', formularioSnap.id, 'items');
-                const itemsSnap = await getDoc(itemsRef); // This is wrong, should be getDocs for collection
-
-                // Actually, let's assume items are denormalized on the formulario doc for now
-                // based on the ItemFormulario in backend.json not being a subcollection
                 const itemsData = (formularioSnap.data().items || []).map((item: any) => ({...item}));
 
                 setFormulario({ id: formularioSnap.id, ...formularioSnap.data(), items: itemsData } as Formulario);
@@ -117,7 +110,7 @@ function ChecklistPageContent({ params }: { params: { id: string } }) {
 
     if (isLoading) {
         return (
-            <div className="container mx-auto space-y-4">
+            <div className="container mx-auto space-y-4 py-8">
                 <Skeleton className="h-12 w-1/3" />
                 <Skeleton className="h-8 w-1/2" />
                 <Card>
@@ -133,7 +126,7 @@ function ChecklistPageContent({ params }: { params: { id: string } }) {
 
     if (error) {
         return (
-            <div className="container mx-auto">
+            <div className="container mx-auto py-8">
                 <Card className="border-destructive">
                     <CardHeader>
                         <CardTitle>Error</CardTitle>
@@ -145,7 +138,7 @@ function ChecklistPageContent({ params }: { params: { id: string } }) {
     }
 
     if (!aula || !formulario || !simulatedUser) {
-        return null;
+        return <p className="py-8 container mx-auto text-center">No se encontraron datos para la revisión.</p>;
     }
 
 
