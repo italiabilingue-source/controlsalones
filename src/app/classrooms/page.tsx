@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
-import { addDocumentNonBlocking, setDocumentNonBlocking, deleteDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { addDocumentNonBlocking, setDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { collection, doc, deleteDoc, query, where, getDocs, writeBatch } from "firebase/firestore";
 import type { Aula, Formulario, AsignacionFormularioAula } from "@/lib/definitions";
 import { Building, Edit, PlusCircle, Trash2 } from "lucide-react";
@@ -168,23 +168,29 @@ function ClassroomsPageContent() {
     const handleDelete = async (classroomId: string) => {
         if (!firestore) return;
         if (confirm("¿Estás seguro de que quieres eliminar esta aula? Esto también eliminará las asignaciones asociadas.")) {
-            
-            deleteDocumentNonBlocking(doc(firestore, "aulas", classroomId));
-            
-            // Also delete assignments in a non-blocking way, but we need to fetch them first.
-            const asignacionRef = collection(firestore, "asignaciones_formulario_aula");
-            const q = query(asignacionRef, where("aulaId", "==", classroomId));
-            
             try {
+                // First, delete the main classroom document
+                await deleteDoc(doc(firestore, "aulas", classroomId));
+    
+                // Then, find and delete associated assignments
+                const asignacionRef = collection(firestore, "asignaciones_formulario_aula");
+                const q = query(asignacionRef, where("aulaId", "==", classroomId));
+                
                 const querySnapshot = await getDocs(q);
                 const batch = writeBatch(firestore);
                 querySnapshot.forEach(doc => {
                     batch.delete(doc.ref);
                 });
                 await batch.commit();
-                toast({ title: "Aula eliminada" });
-            } catch (e) {
-                toast({ variant: 'destructive', title: 'Error al eliminar las asignaciones del aula.'})
+    
+                toast({ title: "Aula y asignaciones eliminadas" });
+            } catch (e: any) {
+                console.error("Error deleting classroom or assignments: ", e);
+                toast({ 
+                    variant: 'destructive', 
+                    title: 'Error al eliminar',
+                    description: e.message || 'No se pudo completar la eliminación.'
+                });
             }
         }
     };
