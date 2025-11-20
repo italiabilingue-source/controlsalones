@@ -3,12 +3,11 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import ChecklistForm from "@/components/checklist/checklist-form";
 import { useFirebase, useUser } from "@/firebase";
-import { doc, getDoc, collection, query, where, getDocs } from "firebase/firestore";
+import { doc, getDoc, collection, query, where, getDocs, addDoc } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import type { Aula, Formulario, AsignacionFormularioAula, RevisionAula } from "@/lib/definitions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { useRouter } from "next/navigation";
 
 
@@ -103,7 +102,7 @@ function ChecklistPageContent({ aulaId }: { aulaId: string }) {
 
         try {
             const revisionesCollectionRef = collection(firestore, 'asignaciones_formulario_aula', asignacion.id, 'revisiones_aula');
-            await addDocumentNonBlocking(revisionesCollectionRef, revisionData);
+            await addDoc(revisionesCollectionRef, revisionData);
 
             toast({
                 title: "Revisión Guardada",
