@@ -1,0 +1,158 @@
+/**
+ * # Firestore Security Rules: Salones App
+ *
+ * ## Core Philosophy
+ * This ruleset enforces a security model where foundational or "configuration" data is publicly readable by any authenticated user but is immutable to prevent tampering, acting as admin-protected data. User-generated content, such as classroom reviews or technician reports, follows a strict ownership model. Only the user who created a piece of content can modify or delete it. This ensures data integrity while allowing users to manage their own contributions.
+ *
+ * ## Data Structure
+ * The data is organized into several top-level collections representing core concepts like forms (`formularios`), classrooms (`aulas`), and the assignments linking them (`asignaciones_formulario_aula`). User-generated data is then nested within these structures. For example, a user's classroom inspection (`RevisionAula`) is stored in a subcollection under the specific classroom assignment it pertains to. This hierarchical structure allows for contextual security that flows down from parent documents.
+ *
+ * ## Key Security Decisions
+ * - **Authenticated Access Only**: All read and write operations require the user to be signed in. There is no public, unauthenticated access.
+ * - **Immutable Foundational Data**: Core configuration data (forms, classrooms, assignments) is treated as read-only for all non-admin users. Writes are explicitly disabled (`if false;`) as a secure default, with the expectation that an admin-level role will be implemented later to manage this data.
+ * - **Strict Document Ownership**: User submissions like `RevisionAula` and `IntervencionTecnico` contain a `usuarioId` or `tecnicoId` field, respectively. Rules strictly enforce that only the user matching this ID can perform write operations (`create`, `update`, `delete`) on those documents.
+ * - **Derived Permissions**: For documents that are logically children of other documents but lack their own ownership field (e.g., `ReporteReparacion`), write access is derived by checking the ownership of the parent document using a `get()` call. This ensures that only the creator of a revision can generate a follow-up repair report.
+ *
+ * ## Denormalization for Authorization
+ * To create simpler and more performant rules, this design relies on denormalized ownership fields (`usuarioId`, `tecnicoId`) directly on user-generated documents. This avoids costly or impossible lookups across unrelated collections. For example, securing a `RevisionAula` document is a simple check of its `usuarioId` field against the requesting user's UID, requiring no extra database reads.
+ *
+ * ## Structural Segregation
+ * Data is segregated into distinct collections based on its purpose and security profile. Configuration data is separate from user-generated submission data. This separation simplifies rule logic, enhances security by preventing unintended access across different data types, and improves query performance.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --------------------------------
+    // Helper Functions
+    // --------------------------------
+
+    /**
+     * Checks if the user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Checks if the currently authenticated user's UID matches the provided userId.
+     */
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    /**
+     * Checks if a document exists and if the user is the owner.
+     * Used for safe update and delete operations.
+     */
+    function isExistingOwner(userId) {
+      return resource != null && isOwner(userId);
+    }
+    
+    /**
+     * Checks if the user creating a document is the same user who owns the parent RevisionAula.
+     * Requires a get() call to the parent document.
+     */
+    function isParentRevisionOwner(asignacionId, revisionId) {
+      let parentRevision = get(/databases/$(database)/documents/asignaciones_formulario_aula/$(asignacionId)/revisiones_aula/$(revisionId));
+      return parentRevision.data.usuarioId == request.auth.uid;
+    }
+
+    // ================================================
+    // Foundational Data (Read-Only for Users)
+    // ================================================
+
+    /**
+     * @description Defines a configurable form template. This is foundational data, readable by any authenticated user but not modifiable.
+     * @path /formularios/{formularioId}
+     * @allow A signed-in user `(get)`s a form definition. auth: { uid: 'user123' }
+     * @deny A signed-in user tries to `(create)` a new form. This is an admin-only action.
+     * @principle Protects core application configuration from being modified by regular users.
+     */
+    match /formularios/{formularioId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if false; // Admin-only action
+    }
+
+    /**
+     * @description Represents an item within a form template (e.g., 'lights'). Inherits read-only permissions from its parent.
+     * @path /formularios/{formularioId}/items_formulario/{itemFormularioId}
+     * @allow A signed-in user `(get)`s a form item. auth: { uid: 'user123' }
+     * @deny A signed-in user tries to `(update)` an item's name.
+     * @principle Ensures subcollection data maintains the same security posture as its parent configuration document.
+     */
+    match /formularios/{formularioId}/items_formulario/{itemFormularioId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if false; // Admin-only action
+    }
+
+    /**
+     * @description Represents a classroom. This is foundational data, readable by any authenticated user but not modifiable.
+     * @path /aulas/{aulaId}
+     * @allow A signed-in user `(get)`s a classroom's details. auth: { uid: 'user123' }
+     * @deny A signed-in user tries to `(delete)` a classroom.
+     * @principle Protects core application configuration from being modified by regular users.
+     */
+    match /aulas/{aulaId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if false; // Admin-only action
+    }
+
+    /**
+     * @description Represents the assignment of a form to a classroom. This is foundational data, readable by any authenticated user but not modifiable.
+     * @path /asignaciones_formulario_aula/{asignacionId}
+     * @allow A signed-in user `(list)`s all assignments. auth: { uid: 'user123' }
+     * @deny A signed-in user tries to `(create)` a new assignment.
+     * @principle Protects core application configuration from being modified by regular users.
+     */
+    match /asignaciones_formulario_aula/{asignacionId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if false; // Admin-only action
+    }
+
+    // ================================================
+    // User-Generated Content
+    // ================================================
+
+    /**
+     * @description Represents a user's submitted inspection for a classroom.
+     * @path /asignaciones_formulario_aula/{asignacionId}/revisiones_aula/{revisionId}
+     * @allow A user `(create)`s a new revision, setting the `usuarioId` to their own UID. auth: { uid: 'user123' }
+     * @deny A user tries to `(update)` a revision owned by another user.
+     * @principle Enforces document ownership for all write operations.
+     */
+    match /asignaciones_formulario_aula/{asignacionId}/revisiones_aula/{revisionId} {
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.usuarioId == request.auth.uid;
+      allow update: if isExistingOwner(resource.data.usuarioId) && request.resource.data.usuarioId == resource.data.usuarioId;
+      allow delete: if isExistingOwner(resource.data.usuarioId);
+    }
+
+    /**
+     * @description Represents a repair report generated from a classroom inspection.
+     * @path /asignaciones_formulario_aula/{asignacionId}/revisiones_aula/{revisionId}/reportes_reparacion/{reporteId}
+     * @allow The user who created the parent `RevisionAula` `(create)`s a repair report.
+     * @deny A different user tries to `(create)` a report under someone else's revision.
+     * @principle Derives write permissions from the ownership of the parent document.
+     */
+    match /asignaciones_formulario_aula/{asignacionId}/revisiones_aula/{revisionId}/reportes_reparacion/{reporteId} {
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn() && isParentRevisionOwner(asignacionId, revisionId);
+      allow update, delete: if isSignedIn() && resource != null && isParentRevisionOwner(asignacionId, revisionId);
+    }
+    
+    /**
+     * @description Represents a technician's intervention on a repair report.
+     * @path /asignaciones_formulario_aula/{asignacionId}/revisiones_aula/{revisionId}/reportes_reparacion/{reporteId}/intervenciones_tecnico/{intervencionId}
+     * @allow A technician `(create)`s a new intervention, setting the `tecnicoId` to their own UID. auth: { uid: 'tech456' }
+     * @deny A technician tries to `(delete)` an intervention record logged by another technician.
+     * @principle Enforces document ownership for technicians performing interventions.
+     */
+    match /asignaciones_formulario_aula/{asignacionId}/revisiones_aula/{revisionId}/reportes_reparacion/{reporteId}/intervenciones_tecnico/{intervencionId} {
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.tecnicoId == request.auth.uid;
+      allow update: if isExistingOwner(resource.data.tecnicoId) && request.resource.data.tecnicoId == resource.data.tecnicoId;
+      allow delete: if isExistingOwner(resource.data.tecnicoId);
+    }
+  }
+}

@@ -1,0 +1,357 @@
+{
+  "entities": {
+    "Formulario": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Formulario",
+      "type": "object",
+      "description": "Represents a configurable form with items and status options.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Formulario entity."
+        },
+        "nombre": {
+          "type": "string",
+          "description": "Name of the form."
+        },
+        "descripcion": {
+          "type": "string",
+          "description": "Description of the form's purpose."
+        }
+      },
+      "required": [
+        "id",
+        "nombre"
+      ]
+    },
+    "ItemFormulario": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ItemFormulario",
+      "type": "object",
+      "description": "Represents an item within a form, such as 'lights' or 'windows'.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ItemFormulario entity."
+        },
+        "formularioId": {
+          "type": "string",
+          "description": "Reference to Formulario. (Relationship: Formulario 1:N ItemFormulario)"
+        },
+        "nombre": {
+          "type": "string",
+          "description": "Name of the item (e.g., 'Lights', 'Windows')."
+        },
+        "opcionesEstado": {
+          "type": "array",
+          "description": "Possible status options for the item (e.g., 'Funciona', 'No Funciona').",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "formularioId",
+        "nombre",
+        "opcionesEstado"
+      ]
+    },
+    "Aula": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Aula",
+      "type": "object",
+      "description": "Represents a classroom.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Aula entity."
+        },
+        "nombre": {
+          "type": "string",
+          "description": "Name or number of the classroom."
+        },
+        "descripcion": {
+          "type": "string",
+          "description": "Description of the classroom."
+        }
+      },
+      "required": [
+        "id",
+        "nombre"
+      ]
+    },
+    "AsignacionFormularioAula": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "AsignacionFormularioAula",
+      "type": "object",
+      "description": "Represents the assignment of a form to a specific classroom.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the AsignacionFormularioAula entity."
+        },
+        "aulaId": {
+          "type": "string",
+          "description": "Reference to Aula. (Relationship: Aula 1:N AsignacionFormularioAula)"
+        },
+        "formularioId": {
+          "type": "string",
+          "description": "Reference to Formulario. (Relationship: Formulario 1:N AsignacionFormularioAula)"
+        }
+      },
+      "required": [
+        "id",
+        "aulaId",
+        "formularioId"
+      ]
+    },
+    "RevisionAula": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "RevisionAula",
+      "type": "object",
+      "description": "Represents a completed form submission for a classroom.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the RevisionAula entity."
+        },
+        "asignacionFormularioAulaId": {
+          "type": "string",
+          "description": "Reference to AsignacionFormularioAula. (Relationship: AsignacionFormularioAula 1:N RevisionAula)"
+        },
+        "fechaHora": {
+          "type": "string",
+          "description": "Date and time when the form was submitted.",
+          "format": "date-time"
+        },
+        "usuarioId": {
+          "type": "string",
+          "description": "Reference to the user who submitted the form."
+        },
+        "comentarios": {
+          "type": "string",
+          "description": "Optional comments added during the submission."
+        }
+      },
+      "required": [
+        "id",
+        "asignacionFormularioAulaId",
+        "fechaHora",
+        "usuarioId"
+      ]
+    },
+    "ReporteReparacion": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ReporteReparacion",
+      "type": "object",
+      "description": "Represents a repair report generated from a form submission.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ReporteReparacion entity."
+        },
+        "revisionAulaId": {
+          "type": "string",
+          "description": "Reference to RevisionAula. (Relationship: RevisionAula 1:N ReporteReparacion)"
+        },
+        "fechaGeneracion": {
+          "type": "string",
+          "description": "Date when the repair report was generated.",
+          "format": "date-time"
+        },
+        "itemFormularioId": {
+          "type": "string",
+          "description": "Reference to ItemFormulario. (Relationship: ItemFormulario 1:N ReporteReparacion)"
+        },
+        "estado": {
+          "type": "string",
+          "description": "Current state of repair:  'No resuelto' or 'Reparado'"
+        }
+      },
+      "required": [
+        "id",
+        "revisionAulaId",
+        "fechaGeneracion"
+      ]
+    },
+    "IntervencionTecnico": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "IntervencionTecnico",
+      "type": "object",
+      "description": "Represents a technician's intervention on a repair report.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the IntervencionTecnico entity."
+        },
+        "reporteReparacionId": {
+          "type": "string",
+          "description": "Reference to ReporteReparacion. (Relationship: ReporteReparacion 1:N IntervencionTecnico)"
+        },
+        "fechaReparacion": {
+          "type": "string",
+          "description": "Date when the repair was performed.",
+          "format": "date-time"
+        },
+        "tecnicoId": {
+          "type": "string",
+          "description": "Reference to the technician who performed the repair."
+        },
+        "observacionesTecnicas": {
+          "type": "string",
+          "description": "Technician's notes on the repair."
+        },
+        "estado": {
+          "type": "string",
+          "description": "State of the item after intervention: 'Reparado', 'No Resuelto'."
+        }
+      },
+      "required": [
+        "id",
+        "reporteReparacionId",
+        "fechaReparacion",
+        "tecnicoId"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/formularios/{formularioId}",
+        "definition": {
+          "entityName": "Formulario",
+          "schema": {
+            "$ref": "#/backend/entities/Formulario"
+          },
+          "description": "Represents a configurable form. Root collection.",
+          "params": [
+            {
+              "name": "formularioId",
+              "description": "Unique identifier for the form."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/formularios/{formularioId}/items_formulario/{itemFormularioId}",
+        "definition": {
+          "entityName": "ItemFormulario",
+          "schema": {
+            "$ref": "#/backend/entities/ItemFormulario"
+          },
+          "description": "Represents an item within a form. Subcollection of Formulario.",
+          "params": [
+            {
+              "name": "formularioId",
+              "description": "Unique identifier for the parent form."
+            },
+            {
+              "name": "itemFormularioId",
+              "description": "Unique identifier for the item."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/aulas/{aulaId}",
+        "definition": {
+          "entityName": "Aula",
+          "schema": {
+            "$ref": "#/backend/entities/Aula"
+          },
+          "description": "Represents a classroom. Root collection.",
+          "params": [
+            {
+              "name": "aulaId",
+              "description": "Unique identifier for the classroom."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/asignaciones_formulario_aula/{asignacionFormularioAulaId}",
+        "definition": {
+          "entityName": "AsignacionFormularioAula",
+          "schema": {
+            "$ref": "#/backend/entities/AsignacionFormularioAula"
+          },
+          "description": "Represents the assignment of a form to a classroom. Root collection.",
+          "params": [
+            {
+              "name": "asignacionFormularioAulaId",
+              "description": "Unique identifier for the assignment."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/asignaciones_formulario_aula/{asignacionFormularioAulaId}/revisiones_aula/{revisionAulaId}",
+        "definition": {
+          "entityName": "RevisionAula",
+          "schema": {
+            "$ref": "#/backend/entities/RevisionAula"
+          },
+          "description": "Represents a form submission for a classroom. Subcollection of AsignacionFormularioAula. Includes denormalized 'asignacionFormularioAulaId' for authorization independence.",
+          "params": [
+            {
+              "name": "asignacionFormularioAulaId",
+              "description": "Unique identifier for the parent AsignacionFormularioAula."
+            },
+            {
+              "name": "revisionAulaId",
+              "description": "Unique identifier for the revision."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/revisiones_aula/{revisionAulaId}/reportes_reparacion/{reporteReparacionId}",
+        "definition": {
+          "entityName": "ReporteReparacion",
+          "schema": {
+            "$ref": "#/backend/entities/ReporteReparacion"
+          },
+          "description": "Represents a repair report. Subcollection of RevisionAula.",
+          "params": [
+            {
+              "name": "revisionAulaId",
+              "description": "Unique identifier for the parent RevisionAula."
+            },
+            {
+              "name": "reporteReparacionId",
+              "description": "Unique identifier for the report."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/reportes_reparacion/{reporteReparacionId}/intervenciones_tecnico/{intervencionTecnicoId}",
+        "definition": {
+          "entityName": "IntervencionTecnico",
+          "schema": {
+            "$ref": "#/backend/entities/IntervencionTecnico"
+          },
+          "description": "Represents a technician's intervention on a repair report. Subcollection of ReporteReparacion.",
+          "params": [
+            {
+              "name": "reporteReparacionId",
+              "description": "Unique identifier for the parent ReporteReparacion."
+            },
+            {
+              "name": "intervencionTecnicoId",
+              "description": "Unique identifier for the intervention."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore data structure is designed to support the \"Control de Salones\" application, focusing on configurable forms, classroom assignments, revision submissions, repair reports, and technician interventions. The design prioritizes authorization independence, clarity, and scalability.  Authorization independence is achieved through denormalization.  For instance, access to `RevisionAula` documents is based on the `AsignacionFormularioAula` document. The `AsignacionFormularioAula` includes `aulaId` and `formularioId`.  Security rules can thus validate the user's permission to access or modify `RevisionAula` documents based on their role and relationship to the associated Aula and Formulario. The structure also facilitates Query Assurance Patterns (QAPs) by segregating data based on ownership and roles.  For example, administrative roles might have access to all `ReporteReparacion` documents, while technicians might only see reports assigned to them or within specific classrooms. The use of dedicated collections for different entities and the inclusion of relevant identifiers at each level of the hierarchy ensures efficient and secure data retrieval.\n\n**Authorization Independence:**  The design avoids `get()` calls in security rules by including necessary authorization information (like `aulaId`, `formularioId`, and `usuarioId`) directly within the documents or in parent documents. This enables atomic operations and simplifies security rule logic.\n\n**QAPs Support:**\n*   **List Operations:** The path-based structure enables secure and efficient listing of entities. For example, listing all `RevisionAula` documents for a specific `AsignacionFormularioAula` is straightforward using the `/asignaciones_formulario_aula/{asignacionFormularioAulaId}/revisiones_aula/{revisionAulaId}` path.\n*   **Role-Based Access:** Global roles (though not explicitly defined in the data entities, the system implies them) can be checked using existence checks on dedicated collections (e.g., `/roles_admin/{uid}`). However, this design does not explicitly include this aspect in the database structure, focusing instead on the provided data entities.\n\n**Structural Segregation:**  Each entity has its own top-level collection, ensuring that documents with different security requirements are not mixed. This simplifies security rules and makes the application more secure and maintainable."
+  }
+}
