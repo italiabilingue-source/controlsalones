@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo } from 'react';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useCollection, useFirestore } from '@/firebase';
 import { collection, query, where, addDoc } from 'firebase/firestore';
 import type { TareaDiaria, RegistroTarea } from '@/lib/definitions';
 import { format, startOfDay, endOfDay } from 'date-fns';
@@ -30,11 +30,11 @@ export default function DailyTasks() {
     const [today] = useState(new Date());
 
     // 1. Fetch all task templates
-    const tareasQuery = useMemoFirebase(() => firestore ? collection(firestore, 'tareasDiarias') : null, [firestore]);
+    const tareasQuery = useMemo(() => firestore ? collection(firestore, 'tareasDiarias') : null, [firestore]);
     const { data: taskTemplates, isLoading: isLoadingTemplates } = useCollection<TareaDiaria>(tareasQuery);
 
     // 2. Fetch today's completed task records
-    const registrosQuery = useMemoFirebase(() => {
+    const registrosQuery = useMemo(() => {
         if (!firestore) return null;
         const start = startOfDay(today);
         const end = endOfDay(today);

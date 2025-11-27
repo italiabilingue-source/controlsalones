@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { useCollection, useFirestore } from "@/firebase";
 import { collection, query, orderBy } from "firebase/firestore";
 import type { RevisionAula } from "@/lib/definitions";
 import { format } from 'date-fns';
@@ -16,7 +16,7 @@ function ReviewsPageContent() {
     const firestore = useFirestore();
     const router = useRouter();
 
-    const reviewsQuery = useMemoFirebase(
+    const reviewsQuery = useMemo(
         () => firestore ? query(collection(firestore, 'revisiones_aula'), orderBy('fechaHora', 'desc')) : null,
         [firestore]
     );

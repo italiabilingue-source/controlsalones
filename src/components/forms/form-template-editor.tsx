@@ -76,7 +76,7 @@ export default function FormTemplateEditor({ formTemplate, onSave, onCancel }: F
         }
     }
     fetchItems();
-  }, [formTemplate?.id, firestore]);
+  }, [formTemplate?.id, firestore, form.reset]);
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,
@@ -87,46 +87,48 @@ export default function FormTemplateEditor({ formTemplate, onSave, onCancel }: F
     if (!firestore) return;
     
     try {
+        const batch = writeBatch(firestore);
+
         if (formTemplate) {
-            const batch = writeBatch(firestore);
             const formRef = doc(firestore, 'formularios', formTemplate.id);
             batch.update(formRef, { nombre: data.nombre });
 
             const itemsColRef = collection(firestore, 'formularios', formTemplate.id, 'items_formulario');
             const newItemsMap = new Map(data.items.filter(i => i.id).map(i => [i.id, i]));
-            const oldItemsMap = new Map(initialItems.map(i => [i.id, i]));
-
+            
+            // Delete items that were removed
             for (const oldItem of initialItems) {
                 if (!newItemsMap.has(oldItem.id)) {
                     batch.delete(doc(itemsColRef, oldItem.id));
                 }
             }
 
+            // Update existing or add new items
             for (const newItem of data.items) {
-                if (newItem.id) {
-                    const oldItem = oldItemsMap.get(newItem.id);
+                if (newItem.id) { // Existing item
+                    const oldItem = initialItems.find(i => i.id === newItem.id);
                     if (oldItem && oldItem.nombre !== newItem.nombre) {
                         batch.update(doc(itemsColRef, newItem.id), { nombre: newItem.nombre });
                     }
-                } else {
+                } else { // New item
                     const newItemRef = doc(itemsColRef);
                     batch.set(newItemRef, { nombre: newItem.nombre });
                 }
             }
-            await batch.commit();
             toast({ title: "Formulario Actualizado" });
         } else {
+            // Creating a new form
             const newFormRef = doc(collection(firestore, 'formularios'));
-            const batch = writeBatch(firestore);
             batch.set(newFormRef, { nombre: data.nombre });
 
             data.items.forEach(item => {
                 const newItemRef = doc(collection(newFormRef, 'items_formulario'));
                 batch.set(newItemRef, { nombre: item.nombre });
             });
-            await batch.commit();
             toast({ title: "Formulario Creado", description: `"${data.nombre}" ha sido creado exitosamente.` });
         }
+        
+        await batch.commit();
         onSave();
     } catch (error) {
         console.error("Error saving form: ", error);

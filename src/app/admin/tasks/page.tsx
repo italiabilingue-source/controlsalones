@@ -1,14 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PlusCircle, Edit, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { useCollection, useMemoFirebase } from "@/firebase";
+import { useCollection, useFirestore } from "@/firebase";
 import { collection, doc, deleteDoc } from "firebase/firestore";
-import { useFirestore } from "@/firebase/provider";
 import type { TareaDiaria } from "@/lib/definitions";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -24,7 +23,7 @@ import { useToast } from "@/hooks/use-toast";
 function DailyTasksPageContent() {
     const firestore = useFirestore();
     const { toast } = useToast();
-    const tareasQuery = useMemoFirebase(() => firestore ? collection(firestore, 'tareasDiarias') : null, [firestore]);
+    const tareasQuery = useMemo(() => firestore ? collection(firestore, 'tareasDiarias') : null, [firestore]);
     const { data: dailyTasks, isLoading } = useCollection<TareaDiaria>(tareasQuery);
 
     const [isSheetOpen, setIsSheetOpen] = useState(false);
@@ -40,15 +39,16 @@ function DailyTasksPageContent() {
         setIsSheetOpen(true);
     };
 
-    const handleDelete = (taskId: string) => {
+    const handleDelete = async (taskId: string) => {
         if (!firestore) return;
         if (confirm("¿Estás seguro de que quieres eliminar esta tarea? Esta acción no se puede deshacer.")) {
-            deleteDoc(doc(firestore, "tareasDiarias", taskId)).then(() => {
+            try {
+                await deleteDoc(doc(firestore, "tareasDiarias", taskId));
                 toast({ title: "Tarea Eliminada" });
-            }).catch((error) => {
+            } catch (error) {
                 console.error("Error deleting task: ", error);
                 toast({ variant: "destructive", title: "Error", description: "No se pudo eliminar la tarea." });
-            });
+            }
         }
     };
     

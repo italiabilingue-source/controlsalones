@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { useCollection, useFirestore } from "@/firebase";
 import { collection, query, where, doc, updateDoc } from "firebase/firestore";
 import type { ReporteReparacion } from "@/lib/definitions";
 import { formatDistanceToNow } from 'date-fns';
@@ -123,7 +123,7 @@ function ReportTable({ reports, isLoading, onUpdateStatus }: { reports: ReporteR
 // Component to fetch and display pending reports
 function PendingReportsList({ onUpdateStatus }: { onUpdateStatus: (id: string, status: 'Reparado' | 'No resuelto') => void }) {
     const firestore = useFirestore();
-    const reportsQuery = useMemoFirebase(
+    const reportsQuery = useMemo(
         () => firestore ? query(collection(firestore, 'reportes_reparacion'), where('estado', '==', 'No resuelto')) : null,
         [firestore]
     );
@@ -134,7 +134,7 @@ function PendingReportsList({ onUpdateStatus }: { onUpdateStatus: (id: string, s
 // Component to fetch and display completed reports
 function CompletedReportsList() {
     const firestore = useFirestore();
-    const reportsQuery = useMemoFirebase(
+    const reportsQuery = useMemo(
         () => firestore ? query(collection(firestore, 'reportes_reparacion'), where('estado', '==', 'Reparado')) : null,
         [firestore]
     );

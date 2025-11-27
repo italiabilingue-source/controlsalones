@@ -1,14 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PlusCircle, Edit, Trash2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { useCollection, useMemoFirebase } from "@/firebase";
+import { useCollection, useFirestore } from "@/firebase";
 import { collection, doc, deleteDoc } from "firebase/firestore";
-import { useFirestore } from "@/firebase/provider";
 import type { Formulario } from "@/lib/definitions";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -24,7 +22,7 @@ import { useToast } from "@/hooks/use-toast";
 function FormsPageContent() {
     const firestore = useFirestore();
     const { toast } = useToast();
-    const formulariosQuery = useMemoFirebase(() => firestore ? collection(firestore, 'formularios') : null, [firestore]);
+    const formulariosQuery = useMemo(() => firestore ? collection(firestore, 'formularios') : null, [firestore]);
     const { data: formTemplates, isLoading } = useCollection<Formulario>(formulariosQuery);
 
     const [isSheetOpen, setIsSheetOpen] = useState(false);
@@ -40,17 +38,18 @@ function FormsPageContent() {
         setIsSheetOpen(true);
     };
 
-    const handleDelete = (formId: string) => {
+    const handleDelete = async (formId: string) => {
         if (!firestore) return;
         if (confirm("¿Estás seguro de que quieres eliminar este formulario? Esta acción no se puede deshacer y eliminará los ítems asociados.")) {
-            deleteDoc(doc(firestore, "formularios", formId)).then(() => {
+             try {
+                await deleteDoc(doc(firestore, "formularios", formId));
                 toast({ title: "Formulario Eliminado" });
                 // Note: The subcollection items are not being deleted here to prevent complex operations.
                 // In a production app, a Cloud Function would be used to handle cascading deletes.
-            }).catch((error) => {
+            } catch (error) {
                  console.error("Error deleting form: ", error);
                  toast({ variant: "destructive", title: "Error", description: "No se pudo eliminar el formulario." });
-            });
+            }
         }
     };
     

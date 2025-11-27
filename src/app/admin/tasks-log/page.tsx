@@ -3,7 +3,7 @@
 import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { useCollection, useFirestore } from "@/firebase";
 import { collection, query, where, Timestamp } from "firebase/firestore";
 import type { RegistroTarea } from "@/lib/definitions";
 import { format, startOfDay, endOfDay, parse } from 'date-fns';
@@ -23,7 +23,7 @@ function TaskLogViewer() {
     const start = startOfDay(date);
     const end = endOfDay(date);
 
-    const registrosQuery = useMemoFirebase(
+    const registrosQuery = useMemo(
         () => firestore 
             ? query(
                 collection(firestore, 'registrosTareas'),

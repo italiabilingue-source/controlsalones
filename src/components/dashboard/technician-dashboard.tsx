@@ -8,15 +8,16 @@ import { Badge } from '@/components/ui/badge';
 import type { ReporteReparacion } from '@/lib/definitions';
 import { formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useCollection, useFirestore } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { Skeleton } from '../ui/skeleton';
+import { useMemo } from 'react';
 
 
 export default function TechnicianDashboard() {
   const firestore = useFirestore();
 
-  const pendingReportsQuery = useMemoFirebase(
+  const pendingReportsQuery = useMemo(
       () => firestore ? query(collection(firestore, 'reportes_reparacion'), where('estado', '==', 'No resuelto')) : null,
       [firestore]
   );

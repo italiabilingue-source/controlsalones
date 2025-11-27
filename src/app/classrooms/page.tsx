@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { useCollection, useFirestore } from "@/firebase";
 import { collection, doc, deleteDoc, query, where, getDocs, writeBatch, addDoc, setDoc } from "firebase/firestore";
 import type { Aula, Formulario, AsignacionFormularioAula } from "@/lib/definitions";
 import { Building, Edit, PlusCircle, Trash2 } from "lucide-react";
@@ -26,19 +26,21 @@ import { Label } from "@/components/ui/label";
 function ClassroomDialog({
   isOpen,
   onClose,
-  classroom,
+  classroomId,
+  classroomName,
   onSave,
 }: {
   isOpen: boolean,
   onClose: () => void,
-  classroom: Partial<Aula> | null,
+  classroomId?: string,
+  classroomName?: string,
   onSave: (data: { nombre: string }) => void,
 }) {
-  const [name, setName] = useState("");
+  const [name, setName] = useState(classroomName || "");
 
   useEffect(() => {
-    setName(classroom?.nombre || "");
-  }, [classroom?.id, classroom?.nombre]);
+    setName(classroomName || "");
+  }, [classroomId, classroomName]);
 
 
   const handleSubmit = () => {
@@ -50,9 +52,9 @@ function ClassroomDialog({
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{classroom?.id ? "Editar Aula" : "Nueva Aula"}</DialogTitle>
+          <DialogTitle>{classroomId ? "Editar Aula" : "Nueva Aula"}</DialogTitle>
           <DialogDescription>
-            {classroom?.id ? "Edita el nombre de esta aula." : "Crea una nueva aula para registrar revisiones."}
+            {classroomId ? "Edita el nombre de esta aula." : "Crea una nueva aula para registrar revisiones."}
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 py-4">
@@ -78,13 +80,13 @@ function ClassroomsPageContent() {
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [selectedClassroom, setSelectedClassroom] = useState<Partial<Aula> | null>(null);
 
-    const aulasQuery = useMemoFirebase(() => firestore ? collection(firestore, 'aulas') : null, [firestore]);
+    const aulasQuery = useMemo(() => firestore ? collection(firestore, 'aulas') : null, [firestore]);
     const { data: classrooms, isLoading: isLoadingClassrooms } = useCollection<Aula>(aulasQuery);
 
-    const formulariosQuery = useMemoFirebase(() => firestore ? collection(firestore, 'formularios') : null, [firestore]);
+    const formulariosQuery = useMemo(() => firestore ? collection(firestore, 'formularios') : null, [firestore]);
     const { data: formTemplates, isLoading: isLoadingForms } = useCollection<Formulario>(formulariosQuery);
     
-    const asignacionesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'asignaciones_formulario_aula') : null, [firestore]);
+    const asignacionesQuery = useMemo(() => firestore ? collection(firestore, 'asignaciones_formulario_aula') : null, [firestore]);
     const { data: assignments, isLoading: isLoadingAssignments } = useCollection<AsignacionFormularioAula>(asignacionesQuery);
 
     const isLoading = isLoadingClassrooms || isLoadingForms || isLoadingAssignments;
@@ -153,12 +155,16 @@ function ClassroomsPageContent() {
             return;
         }
 
-        if (selectedClassroom?.id) {
-            await setDoc(doc(firestore, "aulas", selectedClassroom.id), data, { merge: true });
-            toast({ title: "Aula actualizada" });
-        } else {
-            await addDoc(collection(firestore, "aulas"), data);
-            toast({ title: "Aula creada" });
+        try {
+            if (selectedClassroom?.id) {
+                await setDoc(doc(firestore, "aulas", selectedClassroom.id), data, { merge: true });
+                toast({ title: "Aula actualizada" });
+            } else {
+                await addDoc(collection(firestore, "aulas"), data);
+                toast({ title: "Aula creada" });
+            }
+        } catch (e: any) {
+             toast({ variant: "destructive", title: "Error al guardar", description: e.message });
         }
     };
 
@@ -329,7 +335,8 @@ function ClassroomsPageContent() {
               <ClassroomDialog 
                 isOpen={isDialogOpen}
                 onClose={() => setIsDialogOpen(false)}
-                classroom={selectedClassroom}
+                classroomId={selectedClassroom?.id}
+                classroomName={selectedClassroom?.nombre}
                 onSave={handleSaveClassroom}
               />
             )}
@@ -342,5 +349,3 @@ export default function ClassroomsPage() {
         <ClassroomsPageContent />
     )
 }
-
-    

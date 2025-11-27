@@ -4,7 +4,7 @@ import { useEffect, useState, useMemo } from 'react';
 import { useParams } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { useDoc, useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { useDoc, useCollection, useFirestore } from "@/firebase";
 import { doc, collection, query, where } from "firebase/firestore";
 import type { RevisionAula, ReporteReparacion, ItemRevision } from "@/lib/definitions";
 import { format } from 'date-fns';
@@ -33,13 +33,13 @@ const getStatusInfo = (estado: ItemRevision['estado'], repairStatus?: 'No resuel
 function ReviewDetailPageContent({ reviewId }: { reviewId: string }) {
     const firestore = useFirestore();
 
-    const reviewDocRef = useMemoFirebase(
+    const reviewDocRef = useMemo(
         () => firestore ? doc(firestore, 'revisiones_aula', reviewId) : null,
         [firestore, reviewId]
     );
     const { data: review, isLoading: isLoadingReview } = useDoc<RevisionAula>(reviewDocRef);
 
-    const repairReportsQuery = useMemoFirebase(
+    const repairReportsQuery = useMemo(
         () => firestore ? query(collection(firestore, 'reportes_reparacion'), where('revisionAulaId', '==', reviewId)) : null,
         [firestore, reviewId]
     );
@@ -171,4 +171,3 @@ export default function ReviewDetailPage() {
   
     return <ReviewDetailPageContent reviewId={reviewId} />;
   }
-  

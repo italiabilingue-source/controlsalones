@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ArrowRight, FileWarning, School } from 'lucide-react';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useCollection, useFirestore } from '@/firebase';
 import { collection } from 'firebase/firestore';
 import type { Aula, Formulario, AsignacionFormularioAula } from '@/lib/definitions';
 import { Skeleton } from '../ui/skeleton';
@@ -14,13 +14,13 @@ import DailyTasks from '@/components/tasks/daily-tasks';
 export default function JanitorDashboard() {
   const firestore = useFirestore();
 
-  const aulasQuery = useMemoFirebase(() => firestore ? collection(firestore, 'aulas') : null, [firestore]);
+  const aulasQuery = useMemo(() => firestore ? collection(firestore, 'aulas') : null, [firestore]);
   const { data: classrooms, isLoading: isLoadingClassrooms } = useCollection<Aula>(aulasQuery);
 
-  const formulariosQuery = useMemoFirebase(() => firestore ? collection(firestore, 'formularios') : null, [firestore]);
+  const formulariosQuery = useMemo(() => firestore ? collection(firestore, 'formularios') : null, [firestore]);
   const { data: formTemplates, isLoading: isLoadingForms } = useCollection<Formulario>(formulariosQuery);
   
-  const asignacionesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'asignaciones_formulario_aula') : null, [firestore]);
+  const asignacionesQuery = useMemo(() => firestore ? collection(firestore, 'asignaciones_formulario_aula') : null, [firestore]);
   const { data: assignments, isLoading: isLoadingAssignments } = useCollection<AsignacionFormularioAula>(asignacionesQuery);
 
   const isLoading = isLoadingClassrooms || isLoadingForms || isLoadingAssignments;

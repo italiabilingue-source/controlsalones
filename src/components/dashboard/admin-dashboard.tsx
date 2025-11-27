@@ -4,20 +4,20 @@ import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { FileText, School, Wrench, ArrowRight, History, ClipboardList, BookCheck } from 'lucide-react';
-import { useCollection, useMemoFirebase } from '@/firebase';
-import { useFirestore } from '@/firebase/provider';
+import { useCollection, useFirestore } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
+import { useMemo } from 'react';
 
 export default function AdminDashboard() {
   const firestore = useFirestore();
 
-  const aulasQuery = useMemoFirebase(() => firestore ? collection(firestore, 'aulas') : null, [firestore]);
+  const aulasQuery = useMemo(() => firestore ? collection(firestore, 'aulas') : null, [firestore]);
   const { data: classrooms } = useCollection(aulasQuery);
 
-  const formulariosQuery = useMemoFirebase(() => firestore ? collection(firestore, 'formularios') : null, [firestore]);
+  const formulariosQuery = useMemo(() => firestore ? collection(firestore, 'formularios') : null, [firestore]);
   const { data: formTemplates } = useCollection(formulariosQuery);
   
-  const reportesQuery = useMemoFirebase(() => {
+  const reportesQuery = useMemo(() => {
     if (!firestore) return null;
     return query(
       collection(firestore, 'reportes_reparacion'), 
