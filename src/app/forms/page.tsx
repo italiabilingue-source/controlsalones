@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { PlusCircle, Edit, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useCollection, useMemoFirebase } from "@/firebase";
-import { collection, doc, getDocs, writeBatch } from "firebase/firestore";
+import { collection, doc, getDocs, writeBatch, query } from "firebase/firestore";
 import { useFirestore } from "@/firebase/provider";
 import type { Formulario } from "@/lib/definitions";
 import { Skeleton } from "@/components/ui/skeleton";
