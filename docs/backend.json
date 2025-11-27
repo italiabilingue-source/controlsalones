@@ -201,6 +201,64 @@
         "observaciones",
         "estado"
       ]
+    },
+    "TareaDiaria": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "TareaDiaria",
+      "type": "object",
+      "description": "Represents a daily task template created by an admin.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the task template."
+        },
+        "nombre": {
+          "type": "string",
+          "description": "Name of the task."
+        },
+        "horarios": {
+          "type": "array",
+          "description": "List of times when the task should be performed (e.g., '08:00').",
+          "items": {
+            "type": "string",
+            "pattern": "^([01]\\d|2[0-3]):([0-5]\\d)$"
+          }
+        }
+      },
+      "required": ["id", "nombre", "horarios"]
+    },
+    "RegistroTarea": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "RegistroTarea",
+      "type": "object",
+      "description": "A log entry for a completed task instance.",
+      "properties": {
+        "id": { "type": "string" },
+        "tareaId": { "type": "string", "description": "Ref to TareaDiaria" },
+        "tareaNombre": { "type": "string", "description": "Denormalized name" },
+        "horarioProgramado": { "type": "string", "description": "Scheduled time, e.g., '08:00'" },
+        "fechaProgramada": { "type": "string", "format": "date", "description": "Scheduled date, e.g., '2024-07-30'" },
+        "fechaHoraCompletada": { "type": "string", "format": "date-time" },
+        "nombreOrdenanza": { "type": "string" },
+        "estado": { "type": "string", "enum": ["Realizada"] }
+      },
+      "required": ["id", "tareaId", "tareaNombre", "horarioProgramado", "fechaProgramada", "fechaHoraCompletada", "nombreOrdenanza", "estado"]
+    },
+    "CierreDiario": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "CierreDiario",
+      "type": "object",
+      "description": "End-of-day report from a janitor.",
+      "properties": {
+        "id": { "type": "string" },
+        "fecha": { "type": "string", "format": "date", "description": "Date of the report, e.g., '2024-07-30'" },
+        "fechaHoraEnvio": { "type": "string", "format": "date-time" },
+        "nombreOrdenanza": { "type": "string" },
+        "tareasRealizadas": { "type": "integer" },
+        "tareasPendientes": { "type": "integer" },
+        "observaciones": { "type": "string" }
+      },
+      "required": ["id", "fecha", "fechaHoraEnvio", "nombreOrdenanza", "tareasRealizadas", "tareasPendientes"]
     }
   },
   "auth": {
@@ -310,8 +368,32 @@
             }
           ]
         }
+      },
+      {
+        "path": "/tareasDiarias/{tareaDiariaId}",
+        "definition": {
+          "entityName": "TareaDiaria",
+          "schema": { "$ref": "#/backend/entities/TareaDiaria" },
+          "description": "Root collection for daily task templates configured by admins."
+        }
+      },
+      {
+        "path": "/registrosTareas/{registroTareaId}",
+        "definition": {
+          "entityName": "RegistroTarea",
+          "schema": { "$ref": "#/backend/entities/RegistroTarea" },
+          "description": "Root collection for all completed task logs. Can be queried by date and janitor."
+        }
+      },
+      {
+        "path": "/cierresDiarios/{cierreDiarioId}",
+        "definition": {
+          "entityName": "CierreDiario",
+          "schema": { "$ref": "#/backend/entities/CierreDiario" },
+          "description": "Root collection for end-of-day summary reports."
+        }
       }
     ],
-    "reasoning": "The Firestore data structure is designed to support the \"Control de Salones\" application. Key decisions include using root collections for core entities like 'aulas', 'formularios', and 'asignaciones_formulario_aula' for clarity and query simplicity. Two new root collections have been added: 'revisiones_aula' and 'reportes_reparacion'. This denormalizes data to avoid complex, multi-level queries, facilitating dedicated screens for admins (viewing all submissions) and technicians (viewing repair tasks). This design prioritizes efficient data retrieval for the main application views and ensures that security rules can be applied more directly."
+    "reasoning": "The Firestore data structure is designed to support the \"Control de Salones\" application, including the new daily task module. Key decisions include using root collections for core entities for clarity and query simplicity. The new collections 'tareasDiarias', 'registrosTareas', and 'cierresDiarios' are added as root collections to keep the task management module independent and allow for efficient querying by admins and janitors without deep nesting. This design prioritizes efficient data retrieval for the main application views and ensures that security rules can be applied more directly."
   }
 }

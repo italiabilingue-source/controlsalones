@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { FileText, School, Wrench, ArrowRight, History } from 'lucide-react';
+import { FileText, School, Wrench, ArrowRight, History, ClipboardList } from 'lucide-react';
 import { useCollection, useMemoFirebase } from '@/firebase';
 import { useFirestore } from '@/firebase/provider';
 import { collection, query, where } from 'firebase/firestore';
@@ -72,7 +72,7 @@ export default function AdminDashboard() {
         <CardHeader>
           <CardTitle className="font-headline">Accesos Rápidos</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4">
           <Link href="/admin/reviews" passHref>
             <Button variant="outline" className="w-full justify-between h-12 text-base">
               Historial de Revisiones <History className="h-4 w-4" />
@@ -86,6 +86,11 @@ export default function AdminDashboard() {
           <Link href="/forms" passHref>
             <Button variant="outline" className="w-full justify-between h-12 text-base">
               Configurar Formularios <ArrowRight className="h-4 w-4" />
+            </Button>
+          </Link>
+          <Link href="/admin/tasks" passHref>
+            <Button variant="outline" className="w-full justify-between h-12 text-base">
+              Gestionar Tareas Diarias <ClipboardList className="h-4 w-4" />
             </Button>
           </Link>
         </CardContent>

@@ -84,3 +84,35 @@ export type Intervention = {
     newStatus: RepairItemStatus;
   }[];
 };
+
+// New types for Daily Tasks Module
+
+// Represents a daily task template created by an admin
+export type TareaDiaria = {
+  id: string;
+  nombre: string;
+  horarios: string[]; // e.g., ["08:00", "12:00", "16:00"]
+};
+
+// Represents a log entry when a janitor completes a specific task instance
+export type RegistroTarea = {
+  id: string;
+  tareaId: string;
+  tareaNombre: string; // Denormalized
+  horarioProgramado: string; // e.g., "08:00"
+  fechaProgramada: string; // e.g., "2024-07-30" (YYYY-MM-DD)
+  fechaHoraCompletada: string; // ISO timestamp
+  nombreOrdenanza: string;
+  estado: 'Realizada';
+};
+
+// Represents the end-of-day report submitted by a janitor
+export type CierreDiario = {
+  id: string;
+  fecha: string; // YYYY-MM-DD
+  fechaHoraEnvio: string; // ISO timestamp
+  nombreOrdenanza: string;
+  tareasRealizadas: number;
+  tareasPendientes: number;
+  observaciones: string;
+};
