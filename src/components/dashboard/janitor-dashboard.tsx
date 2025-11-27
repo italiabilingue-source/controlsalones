@@ -9,6 +9,7 @@ import { collection } from 'firebase/firestore';
 import type { Aula, Formulario, AsignacionFormularioAula } from '@/lib/definitions';
 import { Skeleton } from '../ui/skeleton';
 import { useMemo } from 'react';
+import DailyTasks from '@/components/tasks/daily-tasks';
 
 export default function JanitorDashboard() {
   const firestore = useFirestore();
@@ -35,7 +36,13 @@ export default function JanitorDashboard() {
 
   return (
     <div className="space-y-8">
-      <h1 className="text-3xl font-bold font-headline tracking-tight">Panel de Ordenanza</h1>
+      <div>
+        <h1 className="text-3xl font-bold font-headline tracking-tight">Panel de Ordenanza</h1>
+        <p className="text-muted-foreground">Realiza las revisiones de aulas y completa las tareas diarias.</p>
+      </div>
+
+      <DailyTasks />
+
       <Card>
         <CardHeader>
           <CardTitle className="font-headline">Aulas para Revisar</CardTitle>
