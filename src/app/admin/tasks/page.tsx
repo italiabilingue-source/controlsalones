@@ -40,16 +40,15 @@ function DailyTasksPageContent() {
         setIsSheetOpen(true);
     };
 
-    const handleDelete = async (taskId: string) => {
+    const handleDelete = (taskId: string) => {
         if (!firestore) return;
         if (confirm("¿Estás seguro de que quieres eliminar esta tarea? Esta acción no se puede deshacer.")) {
-            try {
-                await deleteDoc(doc(firestore, "tareasDiarias", taskId));
+            deleteDoc(doc(firestore, "tareasDiarias", taskId)).then(() => {
                 toast({ title: "Tarea Eliminada" });
-            } catch (error) {
+            }).catch((error) => {
                 console.error("Error deleting task: ", error);
                 toast({ variant: "destructive", title: "Error", description: "No se pudo eliminar la tarea." });
-            }
+            });
         }
     };
     

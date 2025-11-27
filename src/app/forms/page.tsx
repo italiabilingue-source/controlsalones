@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { PlusCircle, Edit, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useCollection, useMemoFirebase } from "@/firebase";
-import { collection, doc, getDocs, writeBatch, query } from "firebase/firestore";
+import { collection, doc, getDocs, writeBatch, query, deleteDoc } from "firebase/firestore";
 import { useFirestore } from "@/firebase/provider";
 import type { Formulario } from "@/lib/definitions";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -59,30 +59,27 @@ function FormsPageContent() {
         setIsSheetOpen(true);
     };
 
-    const handleDelete = async (formId: string) => {
+    const handleDelete = (formId: string) => {
         if (!firestore) return;
         if (confirm("¿Estás seguro de que quieres eliminar este formulario? Esta acción no se puede deshacer y eliminará los ítems asociados.")) {
-            try {
-                const formRef = doc(firestore, "formularios", formId);
-                const itemsColRef = collection(formRef, 'items_formulario');
-                
-                const batch = writeBatch(firestore);
+            const formRef = doc(firestore, "formularios", formId);
+            const itemsColRef = collection(formRef, 'items_formulario');
 
-                // Delete all items in the subcollection
-                const itemsSnapshot = await getDocs(itemsColRef);
+            // First delete the main document
+            deleteDoc(formRef).then(() => {
+                toast({ title: "Formulario Eliminado" });
+                // Then query and delete subcollection documents
+                return getDocs(itemsColRef);
+            }).then((itemsSnapshot) => {
+                const batch = writeBatch(firestore);
                 itemsSnapshot.forEach(doc => {
                     batch.delete(doc.ref);
                 });
-
-                // Delete the main form document
-                batch.delete(formRef);
-
-                await batch.commit();
-                toast({ title: "Formulario Eliminado" });
-            } catch (error) {
-                console.error("Error deleting form: ", error);
-                toast({ variant: "destructive", title: "Error", description: "No se pudo eliminar el formulario." });
-            }
+                return batch.commit();
+            }).catch((error) => {
+                 console.error("Error deleting form: ", error);
+                 toast({ variant: "destructive", title: "Error", description: "No se pudo eliminar el formulario." });
+            });
         }
     };
     

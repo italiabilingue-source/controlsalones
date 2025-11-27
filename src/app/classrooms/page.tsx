@@ -37,27 +37,23 @@ function ClassroomDialog({
   const { toast } = useToast();
   const [name, setName] = useState(classroom?.nombre || "");
 
-  const handleSubmit = async () => {
+  const handleSubmit = () => {
     if (!firestore || !name) {
       toast({ variant: "destructive", title: "El nombre es requerido." });
       return;
     }
     const data = { nombre: name };
     
-    try {
-        if (classroom?.id) {
-          // Update
-          await setDocumentNonBlocking(doc(firestore, "aulas", classroom.id), data, { merge: true });
-          toast({ title: "Aula actualizada" });
-        } else {
-          // Create
-          await addDocumentNonBlocking(collection(firestore, "aulas"), data);
-          toast({ title: "Aula creada" });
-        }
-        onClose();
-    } catch (e) {
-        toast({ variant: "destructive", title: "Error al guardar el aula." });
+    if (classroom?.id) {
+      // Update
+      setDocumentNonBlocking(doc(firestore, "aulas", classroom.id), data, { merge: true });
+      toast({ title: "Aula actualizada" });
+    } else {
+      // Create
+      addDocumentNonBlocking(collection(firestore, "aulas"), data);
+      toast({ title: "Aula creada" });
     }
+    onClose();
     
   };
 
@@ -168,32 +164,37 @@ function ClassroomsPageContent() {
     const handleDelete = async (classroomId: string) => {
         if (!firestore) return;
         if (confirm("¿Estás seguro de que quieres eliminar esta aula? Esto también eliminará las asignaciones asociadas.")) {
-            try {
-                // First, delete the main classroom document
-                deleteDoc(doc(firestore, "aulas", classroomId)).catch(e => {
-                  console.error("Failed to delete classroom", e)
+            
+            // Delete the main classroom document
+            deleteDoc(doc(firestore, "aulas", classroomId)).catch(e => {
+                console.error("Failed to delete classroom", e)
+                toast({ 
+                    variant: 'destructive', 
+                    title: 'Error al eliminar aula',
+                    description: e.message || 'No se pudo completar la eliminación del aula.'
                 });
-    
-                // Then, find and delete associated assignments
-                const asignacionRef = collection(firestore, "asignaciones_formulario_aula");
-                const q = query(asignacionRef, where("aulaId", "==", classroomId));
-                
-                const querySnapshot = await getDocs(q);
+            });
+
+            // Find and delete associated assignments
+            const asignacionRef = collection(firestore, "asignaciones_formulario_aula");
+            const q = query(asignacionRef, where("aulaId", "==", classroomId));
+            
+            getDocs(q).then(querySnapshot => {
                 const batch = writeBatch(firestore);
                 querySnapshot.forEach(doc => {
                     batch.delete(doc.ref);
                 });
-                await batch.commit();
-    
-                toast({ title: "Aula y asignaciones eliminadas" });
-            } catch (e: any) {
-                console.error("Error deleting classroom or assignments: ", e);
-                toast({ 
+                return batch.commit();
+            }).then(() => {
+                 toast({ title: "Aula y asignaciones eliminadas" });
+            }).catch(e => {
+                console.error("Error deleting assignments: ", e);
+                 toast({ 
                     variant: 'destructive', 
-                    title: 'Error al eliminar',
+                    title: 'Error al eliminar asignaciones',
                     description: e.message || 'No se pudo completar la eliminación.'
                 });
-            }
+            })
         }
     };
 
