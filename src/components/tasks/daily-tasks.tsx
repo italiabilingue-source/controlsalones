@@ -36,12 +36,12 @@ export default function DailyTasks() {
     // 2. Fetch today's completed task records
     const registrosQuery = useMemoFirebase(() => {
         if (!firestore) return null;
-        const start = startOfDay(today).toISOString();
-        const end = endOfDay(today).toISOString();
+        const start = startOfDay(today);
+        const end = endOfDay(today);
         return query(
             collection(firestore, 'registrosTareas'),
-            where('fechaHoraCompletada', '>=', start),
-            where('fechaHoraCompletada', '<=', end)
+            where('fechaHoraCompletada', '>=', start.toISOString()),
+            where('fechaHoraCompletada', '<=', end.toISOString())
         );
     }, [firestore, today]);
     const { data: completedTasks, isLoading: isLoadingCompleted } = useCollection<RegistroTarea>(registrosQuery);
@@ -51,7 +51,7 @@ export default function DailyTasks() {
         if (!taskTemplates) return [];
 
         const completedMap = new Map(
-            completedTasks?.map(t => `${t.tareaId}-${t.horarioProgramado}-${t.fechaProgramada}`)
+            completedTasks?.map(t => [`${t.tareaId}-${t.horarioProgramado}-${t.fechaProgramada}`, true])
         );
 
         const todayStr = format(today, 'yyyy-MM-dd');
