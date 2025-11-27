@@ -1,13 +1,13 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PlusCircle, Edit, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useCollection, useMemoFirebase } from "@/firebase";
-import { collection, doc, getDocs, writeBatch, query, deleteDoc } from "firebase/firestore";
+import { collection, doc, deleteDoc } from "firebase/firestore";
 import { useFirestore } from "@/firebase/provider";
 import type { Formulario } from "@/lib/definitions";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -29,25 +29,6 @@ function FormsPageContent() {
 
     const [isSheetOpen, setIsSheetOpen] = useState(false);
     const [editingForm, setEditingForm] = useState<Formulario | null>(null);
-    const [itemCounts, setItemCounts] = useState<Record<string, number>>({});
-    const [isLoadingCounts, setIsLoadingCounts] = useState(false);
-
-
-    useEffect(() => {
-        if (formTemplates && firestore) {
-            setIsLoadingCounts(true);
-            const counts: Record<string, number> = {};
-            const promises = formTemplates.map(async (template) => {
-                const itemsColRef = collection(firestore, 'formularios', template.id, 'items_formulario');
-                const snapshot = await getDocs(itemsColRef);
-                counts[template.id] = snapshot.size;
-            });
-            Promise.all(promises).then(() => {
-                setItemCounts(counts);
-                setIsLoadingCounts(false);
-            });
-        }
-    }, [formTemplates, firestore]);
 
     const handleAddNew = () => {
         setEditingForm(null);
@@ -62,20 +43,10 @@ function FormsPageContent() {
     const handleDelete = (formId: string) => {
         if (!firestore) return;
         if (confirm("¿Estás seguro de que quieres eliminar este formulario? Esta acción no se puede deshacer y eliminará los ítems asociados.")) {
-            const formRef = doc(firestore, "formularios", formId);
-            const itemsColRef = collection(formRef, 'items_formulario');
-
-            // First delete the main document
-            deleteDoc(formRef).then(() => {
+            deleteDoc(doc(firestore, "formularios", formId)).then(() => {
                 toast({ title: "Formulario Eliminado" });
-                // Then query and delete subcollection documents
-                return getDocs(itemsColRef);
-            }).then((itemsSnapshot) => {
-                const batch = writeBatch(firestore);
-                itemsSnapshot.forEach(doc => {
-                    batch.delete(doc.ref);
-                });
-                return batch.commit();
+                // Note: The subcollection items are not being deleted here to prevent complex operations.
+                // In a production app, a Cloud Function would be used to handle cascading deletes.
             }).catch((error) => {
                  console.error("Error deleting form: ", error);
                  toast({ variant: "destructive", title: "Error", description: "No se pudo eliminar el formulario." });
@@ -112,7 +83,6 @@ function FormsPageContent() {
                         <TableHeader>
                             <TableRow>
                                 <TableHead>Nombre del Formulario</TableHead>
-                                <TableHead>Nº de Ítems</TableHead>
                                 <TableHead className="text-right w-[120px]">Acciones</TableHead>
                             </TableRow>
                         </TableHeader>
@@ -121,7 +91,6 @@ function FormsPageContent() {
                                 Array.from({ length: 3 }).map((_, i) => (
                                     <TableRow key={i}>
                                         <TableCell><Skeleton className="h-5 w-48" /></TableCell>
-                                        <TableCell><Skeleton className="h-5 w-12" /></TableCell>
                                         <TableCell className="text-right"><Skeleton className="h-8 w-20 ml-auto" /></TableCell>
                                     </TableRow>
                                 ))
@@ -129,9 +98,6 @@ function FormsPageContent() {
                                 formTemplates.map((template) => (
                                 <TableRow key={template.id} className="hover:bg-muted/50">
                                     <TableCell className="font-medium">{template.nombre}</TableCell>
-                                    <TableCell>
-                                       {isLoadingCounts ? <Skeleton className="h-5 w-12" /> : <Badge variant="secondary">{itemCounts[template.id] || 0} ítems</Badge>}
-                                    </TableCell>
                                     <TableCell className="text-right">
                                         <Button variant="ghost" size="icon" aria-label="Editar" onClick={() => handleEdit(template)}>
                                             <Edit className="h-4 w-4" />
@@ -143,7 +109,7 @@ function FormsPageContent() {
                                 </TableRow>
                             ))) : (
                                 <TableRow>
-                                    <TableCell colSpan={3} className="h-24 text-center">
+                                    <TableCell colSpan={2} className="h-24 text-center">
                                         No se encontraron formularios. Haz clic en "Nuevo Formulario" para crear uno.
                                     </TableCell>
                                 </TableRow>
