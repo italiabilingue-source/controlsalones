@@ -18,8 +18,7 @@ import { PlusCircle, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Formulario } from "@/lib/definitions";
 import { useFirestore } from "@/firebase";
-import { addDocumentNonBlocking, setDocumentNonBlocking } from "@/firebase/non-blocking-updates";
-import { collection, doc, writeBatch, getDocs, query, updateDoc, addDoc } from "firebase/firestore";
+import { collection, doc, writeBatch, getDocs, updateDoc, addDoc } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { useEffect, useState } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -77,7 +76,7 @@ export default function FormTemplateEditor({ formTemplate, onSave, onCancel }: F
         }
     }
     fetchItems();
-  }, [formTemplate, firestore, form]);
+  }, [formTemplate?.id, firestore]);
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,
@@ -89,7 +88,6 @@ export default function FormTemplateEditor({ formTemplate, onSave, onCancel }: F
     
     try {
         if (formTemplate) {
-            // Update logic remains complex, batch is better here.
             const batch = writeBatch(firestore);
             const formRef = doc(firestore, 'formularios', formTemplate.id);
             batch.update(formRef, { nombre: data.nombre });
@@ -118,7 +116,6 @@ export default function FormTemplateEditor({ formTemplate, onSave, onCancel }: F
             await batch.commit();
             toast({ title: "Formulario Actualizado" });
         } else {
-            // Create new form and its items subcollection
             const newFormRef = doc(collection(firestore, 'formularios'));
             const batch = writeBatch(firestore);
             batch.set(newFormRef, { nombre: data.nombre });
