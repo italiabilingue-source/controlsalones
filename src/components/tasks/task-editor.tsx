@@ -24,9 +24,17 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 
 const timeString = z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, "El formato debe ser HH:MM (ej. 08:00)");
 
+const horarioSchema = z.object({
+    horaInicio: timeString,
+    horaFin: timeString,
+}).refine(data => data.horaInicio < data.horaFin, {
+    message: "La hora de fin debe ser posterior a la hora de inicio.",
+    path: ["horaFin"], // path of error
+});
+
 const taskSchema = z.object({
   nombre: z.string().min(3, "El nombre debe tener al menos 3 caracteres."),
-  horarios: z.array(timeString).min(1, "Debe haber al menos un horario."),
+  horarios: z.array(horarioSchema).min(1, "Debe haber al menos un rango de horario."),
 });
 
 type TaskFormValues = z.infer<typeof taskSchema>;
@@ -45,7 +53,7 @@ export default function TaskEditor({ task, onSave, onCancel }: TaskEditorProps) 
     resolver: zodResolver(taskSchema),
     defaultValues: {
       nombre: task?.nombre || "",
-      horarios: task?.horarios && task.horarios.length > 0 ? task.horarios : ["08:00"],
+      horarios: task?.horarios && task.horarios.length > 0 ? task.horarios : [{ horaInicio: "08:00", horaFin: "09:00" }],
     },
   });
 
@@ -56,23 +64,17 @@ export default function TaskEditor({ task, onSave, onCancel }: TaskEditorProps) 
 
   const onSubmit = async (data: TaskFormValues) => {
     if (!firestore) return;
-
-    // Remove duplicate times
-    const uniqueData = {
-        ...data,
-        horarios: [...new Set(data.horarios)]
-    };
     
     try {
       if (task) {
         // Update existing task
         const taskRef = doc(firestore, 'tareasDiarias', task.id);
-        await updateDoc(taskRef, uniqueData);
-        toast({ title: "Tarea Actualizada", description: `"${uniqueData.nombre}" ha sido actualizada.` });
+        await updateDoc(taskRef, data);
+        toast({ title: "Tarea Actualizada", description: `"${data.nombre}" ha sido actualizada.` });
       } else {
         // Create new task
-        await addDoc(collection(firestore, 'tareasDiarias'), uniqueData);
-        toast({ title: "Tarea Creada", description: `"${uniqueData.nombre}" ha sido creada exitosamente.` });
+        await addDoc(collection(firestore, 'tareasDiarias'), data);
+        toast({ title: "Tarea Creada", description: `"${data.nombre}" ha sido creada exitosamente.` });
       }
       onSave();
     } catch (error) {
@@ -110,39 +112,61 @@ export default function TaskEditor({ task, onSave, onCancel }: TaskEditorProps) 
                     </CardHeader>
                     <CardContent className="space-y-4">
                         {fields.map((field, index) => (
-                            <div key={field.id} className="flex items-center gap-2">
-                                <FormField
-                                control={form.control}
-                                name={`horarios.${index}`}
-                                render={({ field }) => (
-                                    <FormItem className="flex-1">
-                                        <FormControl>
-                                            <div className="relative">
-                                                <Clock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                                <Input type="time" className="pl-9" {...field} />
-                                            </div>
-                                        </FormControl>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                                />
+                            <div key={field.id} className="flex items-start gap-2">
+                                <div className="grid grid-cols-2 gap-2 flex-1">
+                                    <FormField
+                                    control={form.control}
+                                    name={`horarios.${index}.horaInicio`}
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Inicio</FormLabel>
+                                            <FormControl>
+                                                <div className="relative">
+                                                    <Clock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                                    <Input type="time" className="pl-9" {...field} />
+                                                </div>
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                    />
+                                     <FormField
+                                    control={form.control}
+                                    name={`horarios.${index}.horaFin`}
+                                    render={({ field }) => (
+                                        <FormItem>
+                                             <FormLabel>Fin</FormLabel>
+                                            <FormControl>
+                                                <div className="relative">
+                                                    <Clock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                                    <Input type="time" className="pl-9" {...field} />
+                                                </div>
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                    />
+                                </div>
                                 <Button
                                     type="button"
                                     variant="ghost"
                                     size="icon"
-                                    className={cn("text-destructive hover:text-destructive", fields.length <= 1 && "invisible")}
+                                    className={cn("text-destructive hover:text-destructive mt-8", fields.length <= 1 && "invisible")}
                                     onClick={() => remove(index)}
                                 >
                                     <Trash2 className="h-4 w-4" />
                                 </Button>
                             </div>
                         ))}
+                         {form.formState.errors.horarios?.root?.message && (
+                            <FormMessage>{form.formState.errors.horarios.root.message}</FormMessage>
+                        )}
                         <Button
                             type="button"
                             variant="outline"
                             size="sm"
                             className="mt-2"
-                            onClick={() => append("12:00")}
+                            onClick={() => append({ horaInicio: "12:00", horaFin: "13:00" })}
                         >
                             <PlusCircle className="mr-2 h-4 w-4" />
                             Añadir Horario

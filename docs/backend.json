@@ -218,10 +218,20 @@
         },
         "horarios": {
           "type": "array",
-          "description": "List of times when the task should be performed (e.g., '08:00').",
+          "description": "List of time ranges when the task should be performed.",
           "items": {
-            "type": "string",
-            "pattern": "^([01]\\d|2[0-3]):([0-5]\\d)$"
+            "type": "object",
+            "properties": {
+              "horaInicio": {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):([0-5]\\d)$"
+              },
+              "horaFin": {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):([0-5]\\d)$"
+              }
+            },
+            "required": ["horaInicio", "horaFin"]
           }
         }
       },
@@ -236,7 +246,7 @@
         "id": { "type": "string" },
         "tareaId": { "type": "string", "description": "Ref to TareaDiaria" },
         "tareaNombre": { "type": "string", "description": "Denormalized name" },
-        "horarioProgramado": { "type": "string", "description": "Scheduled time, e.g., '08:00'" },
+        "horarioProgramado": { "type": "string", "description": "Scheduled time range, e.g., '08:00-09:00'" },
         "fechaProgramada": { "type": "string", "format": "date", "description": "Scheduled date, e.g., '2024-07-30'" },
         "fechaHoraCompletada": { "type": "string", "format": "date-time" },
         "nombreOrdenanza": { "type": "string" },

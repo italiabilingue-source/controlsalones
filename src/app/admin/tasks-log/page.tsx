@@ -23,16 +23,14 @@ function TaskLogViewer() {
     const start = startOfDay(date);
     const end = endOfDay(date);
 
-    const registrosQuery = useMemo(
-        () => firestore 
-            ? query(
-                collection(firestore, 'registrosTareas'),
-                where('fechaHoraCompletada', '>=', start.toISOString()),
-                where('fechaHoraCompletada', '<=', end.toISOString())
-              )
-            : null,
-        [firestore, start, end]
-    );
+    const registrosQuery = useMemo(() => {
+        if (!firestore) return null;
+        return query(
+            collection(firestore, 'registrosTareas'),
+            where('fechaHoraCompletada', '>=', start.toISOString()),
+            where('fechaHoraCompletada', '<=', end.toISOString())
+        );
+    }, [firestore, start, end]);
 
     const { data: taskLogs, isLoading } = useCollection<RegistroTarea>(registrosQuery);
 
@@ -42,10 +40,12 @@ function TaskLogViewer() {
     }, [taskLogs]);
 
     const getStatus = (log: RegistroTarea) => {
-        const scheduledDateTime = parse(`${log.fechaProgramada} ${log.horarioProgramado}`, 'yyyy-MM-dd HH:mm', new Date());
+        // The scheduled time is the start of the range
+        const scheduledTimeStr = log.horarioProgramado.split('-')[0];
+        const scheduledDateTime = parse(`${log.fechaProgramada} ${scheduledTimeStr}`, 'yyyy-MM-dd HH:mm', new Date());
         const completedDateTime = new Date(log.fechaHoraCompletada);
         
-        // Add a 15-minute grace period
+        // Add a 15-minute grace period to the scheduled start time
         const gracePeriodInMinutes = 15;
         const isOnTime = completedDateTime <= new Date(scheduledDateTime.getTime() + gracePeriodInMinutes * 60000);
 
@@ -106,7 +106,7 @@ function TaskLogViewer() {
                                     <TableRow key={i}>
                                         <TableCell><Skeleton className="h-5 w-32" /></TableCell>
                                         <TableCell><Skeleton className="h-5 w-28" /></TableCell>
-                                        <TableCell><Skeleton className="h-5 w-20" /></TableCell>
+                                        <TableCell><Skeleton className="h-5 w-24" /></TableCell>
                                         <TableCell><Skeleton className="h-5 w-20" /></TableCell>
                                         <TableCell><Skeleton className="h-6 w-24 rounded-full" /></TableCell>
                                     </TableRow>

@@ -3,7 +3,7 @@
 import { useState, useMemo } from 'react';
 import { useCollection, useFirestore } from '@/firebase';
 import { collection, query, where, addDoc } from 'firebase/firestore';
-import type { TareaDiaria, RegistroTarea } from '@/lib/definitions';
+import type { TareaDiaria, RegistroTarea, Horario } from '@/lib/definitions';
 import { format, startOfDay, endOfDay } from 'date-fns';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -17,7 +17,7 @@ import { useToast } from '@/hooks/use-toast';
 interface DailyTaskItem {
     id: string; // TareaDiaria ID
     nombre: string;
-    horario: string;
+    horario: Horario;
     isCompleted: boolean;
     completedAt?: string; // ISO string
 }
@@ -57,15 +57,18 @@ export default function DailyTasks() {
         const todayStr = format(today, 'yyyy-MM-dd');
         
         const allTasks = taskTemplates.flatMap(template => 
-            template.horarios.map(horario => ({
-                id: template.id,
-                nombre: template.nombre,
-                horario: horario,
-                isCompleted: completedMap.has(`${template.id}-${horario}-${todayStr}`),
-            }))
+            template.horarios.map(horario => {
+                const horarioStr = `${horario.horaInicio}-${horario.horaFin}`;
+                return {
+                    id: template.id,
+                    nombre: template.nombre,
+                    horario: horario,
+                    isCompleted: completedMap.has(`${template.id}-${horarioStr}-${todayStr}`),
+                }
+            })
         );
 
-        return allTasks.sort((a, b) => a.horario.localeCompare(b.horario));
+        return allTasks.sort((a, b) => a.horario.horaInicio.localeCompare(b.horario.horaInicio));
 
     }, [taskTemplates, completedTasks, today]);
 
@@ -86,7 +89,7 @@ export default function DailyTasks() {
             const registroData: Omit<RegistroTarea, 'id'> = {
                 tareaId: task.id,
                 tareaNombre: task.nombre,
-                horarioProgramado: task.horario,
+                horarioProgramado: `${task.horario.horaInicio}-${task.horario.horaFin}`,
                 fechaProgramada: format(today, 'yyyy-MM-dd'),
                 fechaHoraCompletada: new Date().toISOString(),
                 nombreOrdenanza: nombreOrdenanza.trim(),
@@ -97,7 +100,7 @@ export default function DailyTasks() {
             
             toast({
                 title: '¡Tarea Completada!',
-                description: `"${task.nombre}" a las ${task.horario} marcada como realizada.`,
+                description: `"${task.nombre}" marcada como realizada.`,
             });
         } catch (error) {
             console.error("Error completing task:", error);
@@ -133,14 +136,14 @@ export default function DailyTasks() {
                            <div key={i} className="flex items-center justify-between rounded-lg border p-3">
                                <div className="space-y-1">
                                    <Skeleton className="h-5 w-40" />
-                                   <Skeleton className="h-4 w-16" />
+                                   <Skeleton className="h-4 w-24" />
                                </div>
                                <Skeleton className="h-9 w-32" />
                            </div>
                         ))
                     ) : dailyTasks.length > 0 ? (
                         dailyTasks.map((task, index) => (
-                            <div key={`${task.id}-${task.horario}`} className="flex flex-col sm:flex-row items-start sm:items-center justify-between rounded-lg border p-3 gap-3">
+                            <div key={`${task.id}-${task.horario.horaInicio}`} className="flex flex-col sm:flex-row items-start sm:items-center justify-between rounded-lg border p-3 gap-3">
                                 <div className="flex items-center gap-3">
                                     {task.isCompleted ? (
                                         <CheckCircle2 className="h-6 w-6 text-green-500 flex-shrink-0" />
@@ -149,7 +152,7 @@ export default function DailyTasks() {
                                     )}
                                     <div>
                                         <p className="font-medium">{task.nombre}</p>
-                                        <p className="text-sm text-muted-foreground">Horario: {task.horario}</p>
+                                        <p className="text-sm text-muted-foreground">Horario: {task.horario.horaInicio} - {task.horario.horaFin}</p>
                                     </div>
                                 </div>
                                 {task.isCompleted ? (

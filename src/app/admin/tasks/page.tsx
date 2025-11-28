@@ -100,7 +100,11 @@ function DailyTasksPageContent() {
                                     <TableCell className="font-medium">{task.nombre}</TableCell>
                                     <TableCell>
                                        <div className="flex flex-wrap gap-2">
-                                         {task.horarios.sort().map(h => <Badge key={h} variant="secondary">{h}</Badge>)}
+                                         {task.horarios.sort((a, b) => a.horaInicio.localeCompare(b.horaInicio)).map(h => 
+                                            <Badge key={`${h.horaInicio}-${h.horaFin}`} variant="secondary">
+                                                {h.horaInicio} - {h.horaFin}
+                                            </Badge>
+                                         )}
                                        </div>
                                     </TableCell>
                                     <TableCell className="text-right">

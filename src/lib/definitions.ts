@@ -87,11 +87,17 @@ export type Intervention = {
 
 // New types for Daily Tasks Module
 
+// Represents a time range for a task
+export type Horario = {
+    horaInicio: string; // "HH:mm"
+    horaFin: string;    // "HH:mm"
+}
+
 // Represents a daily task template created by an admin
 export type TareaDiaria = {
   id: string;
   nombre: string;
-  horarios: string[]; // e.g., ["08:00", "12:00", "16:00"]
+  horarios: Horario[];
 };
 
 // Represents a log entry when a janitor completes a specific task instance
@@ -99,7 +105,7 @@ export type RegistroTarea = {
   id: string;
   tareaId: string;
   tareaNombre: string; // Denormalized
-  horarioProgramado: string; // e.g., "08:00"
+  horarioProgramado: string; // e.g., "08:00-09:00"
   fechaProgramada: string; // e.g., "2024-07-30" (YYYY-MM-DD)
   fechaHoraCompletada: string; // ISO timestamp
   nombreOrdenanza: string;
